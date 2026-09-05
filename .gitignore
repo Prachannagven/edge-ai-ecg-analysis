@@ -1,3 +1,7 @@
 # LaTex Retard Files
 *.log
 *.aux
+
+# Datasets
+datasets/*
+
