@@ -1,0 +1,485 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  urlcolor=blue!55!black,
+  citecolor=blue!55!black
+}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\projectstatus}{Proposed implementation contract}
+
+\title{Single-Lead Arrhythmia Classification\\
+       Model, Training, and FPGA Deployment Plan}
+\author{FPGA ECG Project}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{center}
+	\textbf{Status:} \projectstatus
+\end{center}
+
+\begin{abstract}
+	This document specifies a deliberately small first deployment candidate for
+	arrhythmia analysis: a ten-second Lead-II ECG is processed by a lightweight
+	one-dimensional convolutional neural network with a shared feature extractor
+	and two output heads.  One head identifies supported rhythm abnormalities and
+	the other estimates whether any abnormality in the explicitly defined target
+	set is present.  The proposal replaces the broad lead-ablation sweep as the
+	primary implementation path with one model, one lead, and one reproducible
+	patient-separated experiment.  It also defines the software metrics,
+	fixed-point export boundary, RTL/HLS partition, and verification sequence.
+\end{abstract}
+
+\section{Scope and intended interpretation}
+
+The initial objective is to determine whether a compact, single-lead model can
+recognize a selected set of rhythm abnormalities from the most recent ten
+seconds of a continuous ECG stream and can be mapped efficiently to an FPGA.
+After an initial history fill, the core repeatedly produces:
+
+\begin{enumerate}[leftmargin=*]
+	\item independent scores for each supported rhythm-abnormality label; and
+	\item one binary score for ``any target arrhythmia present.''
+\end{enumerate}
+
+This is a research classifier, not a hospital-referral system.  Its binary
+output means only that at least one condition in the target set is predicted.
+It must not be presented as proof that the heart is healthy, as a replacement
+for a twelve-lead ECG, or as a validated recommendation to seek or avoid
+medical care.  A referral rule would require a separately specified target,
+clinical labels, operating thresholds, and prospective validation.
+
+The first implementation is waveform-only.  A QRS detector may operate in
+parallel for heart-rate reporting and engineering diagnostics, but its output
+is not an input to this baseline CNN.  This keeps the learned classifier
+independent of detector failures and makes the first FPGA datapath smaller and
+easier to verify.  A waveform-plus-QRS model is a later, named ablation rather
+than an unrecorded change to the baseline.
+
+\section{Why Lead II}
+
+Lead II is the proposed first physical configuration.  It commonly provides a
+strong QRS complex and useful atrial-wave visibility, making it a reasonable
+starting point for rhythm analysis.  Lead-I devices are often easier to hold
+or integrate into a wrist-worn product, but convenience and predictive value
+are separate questions.  Published work has shown that changing a handheld
+recording from a Lead-I-like to a Lead-II-like placement can improve atrial
+flutter interpretation~\cite{rajoub2018}; other single-lead results remain
+condition- and placement-dependent.
+
+Lead II is therefore a design hypothesis, not a proven universal optimum.  The
+actual electrode geometry must approximate the training lead, and future
+hardware data must be tested for distribution shift.  If the intended product
+can only acquire Lead I reliably, the model must be retrained and evaluated on
+Lead I rather than relabeling that signal as Lead II.
+
+\section{Input contract and preprocessing}
+
+Each example is one complete ten-second Lead-II recording from PTB-XL
+v1.0.3~\cite{ptbxl}.  The model input is a contiguous tensor of shape
+\code{[batch, 1, 2500]} at 250~Hz.
+
+The deterministic preprocessing contract is:
+
+\begin{enumerate}[leftmargin=*]
+	\item read the physical Lead-II signal in millivolts from the 500~Hz source;
+	\item apply the frozen 127-tap antialiasing FIR and decimate by two;
+	\item assert a length of exactly 2,500 samples;
+	\item subtract the mean of the complete window;
+	\item divide by the Lead-II standard deviation calculated from training
+	      records only;
+	\item clip normalized values to $[-8,8]$; and
+	\item reject or explicitly mark nonfinite, flat, truncated, missing, or
+	      otherwise structurally invalid windows.
+\end{enumerate}
+
+The model is not sample-rate agnostic.  A different acquisition rate requires
+a verified resampling front end that produces the same 250~Hz input contract,
+or a separately trained model.  Training normalization and quantization ranges
+must never be estimated from validation or test records.
+
+\subsection{Continuous-streaming behavior}
+
+The external FPGA interface is a continuous sample stream; it does not require
+the source to stop or manually divide data into recordings.  The core retains
+the most recent 2,500 preprocessed samples in a circular history buffer.  After
+the initial ten-second fill, an inference controller takes a coherent snapshot
+of the latest ten seconds every configurable hop of $H$ input samples.  The
+default is $H=250$, producing one updated result per second.  Input capture
+continues while the previous snapshot is evaluated, using a snapshot buffer,
+ping-pong banks, or an equivalent memory schedule that prevents samples from
+being overwritten before they are consumed.
+
+This design has three important semantics:
+
+\begin{itemize}[leftmargin=*]
+  \item no classification is valid during the initial ten-second warm-up;
+  \item every output is tagged with the index or timestamp of the newest
+        sample in its ten-second history; and
+  \item the most recent complete result remains available until atomically
+        replaced by the next result.
+\end{itemize}
+
+Thus input acquisition is continuous and the output is continuously refreshed,
+but a new clinical score is not generated combinationally for every sample.
+At a one-second hop, the approximately five-million-MAC network requires about
+five million MACs per second.  Re-evaluating it at all 250 sample instants would
+require roughly 1.25 billion MACs per second and is not the baseline.  Smaller
+hops, such as 32 samples (128~ms), are allowed only if synthesis proves that the
+same fixed model completes before the next requested snapshot without dropping
+input samples.
+
+The rolling wrapper preserves the exact ten-second model used in software,
+including complete-window centering and symmetric CNN padding.  A future fully
+incremental design could retain convolution state and use causal padding plus a
+rolling feature average, but that is a different model and must be retrained;
+it must not silently replace the present network.
+
+\section{Neural-network architecture}
+
+The proposed model uses a shared 1D-CNN backbone and two small heads.  All
+convolutions use symmetric zero padding, dilation one, groups one, and no bias
+before batch-normalization folding.  Every convolution is followed by batch
+normalization and ReLU during training.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Shared feature extractor for a batch-one input.}
+	\begin{tabular}{@{}lll@{}}
+		\toprule
+		Stage  & Operation                                               & Output shape excluding batch \\
+		\midrule
+		Input  & Lead-II waveform                                        & $1\times2500$                \\
+		1      & Conv1d $1\rightarrow16$, $k=9$, $s=2$, $p=4$; BN; ReLU
+		       & $16\times1250$                                                                         \\
+		2      & Conv1d $16\rightarrow24$, $k=7$, $s=2$, $p=3$; BN; ReLU
+		       & $24\times625$                                                                          \\
+		3      & Conv1d $24\rightarrow32$, $k=5$, $s=2$, $p=2$; BN; ReLU
+		       & $32\times313$                                                                          \\
+		4      & Conv1d $32\rightarrow48$, $k=5$, $s=2$, $p=2$; BN; ReLU
+		       & $48\times157$                                                                          \\
+		5      & Conv1d $48\rightarrow64$, $k=3$, $s=2$, $p=1$; BN; ReLU
+		       & $64\times79$                                                                           \\
+		Pool   & Global mean over time                                   & $64$                         \\
+		Hidden & Linear $64\rightarrow32$; ReLU; dropout 0.1 in training & $32$                         \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+The hidden representation feeds two heads:
+
+\begin{align*}
+	\mathbf{z}_{\mathrm{type}}    & = W_{\mathrm{type}}\mathbf{h}
+	+ \mathbf{b}_{\mathrm{type}}, &
+	\mathbf{z}_{\mathrm{type}}    & \in \mathbb{R}^{N},                                \\
+	z_{\mathrm{any}}              & = W_{\mathrm{any}}\mathbf{h} + b_{\mathrm{any}}, &
+	z_{\mathrm{any}}              & \in \mathbb{R}.
+\end{align*}
+
+Both heads emit logits.  Sigmoids are applied for reporting and calibration,
+not inside the training model.  The type head is multilabel: several findings
+may coexist and its outputs must not be normalized with softmax.  The binary
+head is trained directly rather than computed from thresholded type-head
+predictions.  This is one multi-task model, not two independent CNNs.
+
+The model is intentionally built from FPGA-friendly operations: ordinary
+convolution, multiply--accumulate, ReLU, reduction, and dense layers.  It has
+roughly five million convolution/dense MACs per ten-second window and well
+under 50,000 parameters; exact counts must be generated from the final value
+of $N$ and checked during export.
+
+\section{Target definition}
+
+The initial type vocabulary is shown in Table~\ref{tab:targets}.  It combines
+PTB-XL rhythm statements with PAC and PVC, which PTB-XL marks as form
+statements rather than rhythm statements.  The vocabulary and its order must
+be saved with every checkpoint and deployment image.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Proposed target labels.}
+	\label{tab:targets}
+	\begin{tabular}{@{}ll@{}}
+		\toprule
+		Code  & Description                             \\
+		\midrule
+		AFIB  & Atrial fibrillation                     \\
+		AFLT  & Atrial flutter                          \\
+		SVTAC & Supraventricular tachycardia            \\
+		PSVT  & Paroxysmal supraventricular tachycardia \\
+		SVARR & Supraventricular arrhythmia             \\
+		BIGU  & Bigeminal pattern                       \\
+		TRIGU & Trigeminal pattern                      \\
+		STACH & Sinus tachycardia                       \\
+		SBRAD & Sinus bradycardia                       \\
+		SARRH & Sinus arrhythmia                        \\
+		PAC   & Atrial premature complex                \\
+		PVC   & Ventricular premature complex           \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+For record $i$ and target $k$, the multilabel target is
+\[
+	y_{i,k}=\mathbb{1}[\text{code }k\text{ is present in the PTB-XL annotation}].
+\]
+The binary target is
+\[
+	y_{i,\mathrm{any}} = \max_k y_{i,k}.
+\]
+
+It must not be defined as \code{not SR}, \code{not NORM}, or from model
+predictions.  A non-arrhythmic morphological finding does not automatically
+imply arrhythmia.  Whether sinus tachycardia, sinus bradycardia, and sinus
+arrhythmia belong in the product-level positive class is a clinical product
+decision; the initial research definition includes them and records that
+choice explicitly.  Pacing is not included in the binary target, but it can be
+reported later as a separate input-status/finding label if required.
+
+\section{Dataset split}
+
+Use PTB-XL's patient-respecting folds exactly as recommended by the dataset:
+
+\begin{table}[htbp]
+	\centering
+	\begin{tabular}{@{}lll@{}}
+		\toprule
+		Folds & Partition  & Permitted use                                             \\
+		\midrule
+		1--8  & Training   & Gradient updates, class weights, normalization,
+		quantizer calibration                                                          \\
+		9     & Validation & Checkpoint selection, early stopping, research thresholds \\
+		10    & Test       & One final evaluation after the experiment is frozen       \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+All recordings from a patient must remain in one partition, and code must
+assert that patient identifiers do not overlap.  This is still a simple
+train/validate/test process: validation supplies progress feedback and model
+selection, while test supplies the final unbiased result.  Reporting ``test
+accuracy'' after every epoch would repeatedly expose fold 10 and would make
+the final test result less trustworthy.  The per-epoch held-out number is
+therefore named \emph{validation accuracy}.
+
+\section{Training procedure}
+
+Use a weighted binary-cross-entropy loss for each type label and a binary
+cross-entropy loss for the any-arrhythmia head:
+\[
+	\mathcal{L} = \mathcal{L}_{\mathrm{type}}
+	+ \lambda_{\mathrm{any}}\mathcal{L}_{\mathrm{any}}.
+\]
+Begin with $\lambda_{\mathrm{any}}=1$.  Compute positive-class weights from
+folds 1--8 only and save them with the run.  Labels without both positive and
+negative training examples must be masked and reported as unsupported.
+
+Use AdamW, a maximum of 100 epochs, deterministic seeds, gradient clipping,
+and early stopping based on validation macro average precision (AP).  Accuracy
+is displayed for readability, but it is not a suitable selection metric for
+imbalanced multilabel data.  The exact optimizer and schedule may reuse the
+values in the existing Python training specification, provided the resolved
+configuration is stored with the checkpoint.
+
+At the end of every epoch, emit one structured log record containing at least:
+
+\begin{verbatim}
+epoch=012 loss=... \
+train_type_label_acc=... train_type_exact_acc=... \
+val_type_label_acc=... val_type_exact_acc=... val_type_macro_ap=... \
+train_any_acc=... val_any_acc=... val_any_sensitivity=... \
+val_any_specificity=... val_any_f1=... val_any_auroc=...
+\end{verbatim}
+
+The displayed type-label accuracy is the fraction of individual label
+decisions that are correct.  Exact-match accuracy requires every type label
+for a record to be correct and is expected to be lower.  Every metric must
+state its decision threshold.  Thresholds used for final reporting are frozen
+using validation data only.
+
+Save the best checkpoint, the latest resumable checkpoint, training history,
+resolved configuration, target vocabulary, split and preprocessing hashes,
+and software versions.  The best checkpoint is selected by validation type
+macro AP, with binary-head performance reported alongside it.  If the binary
+task is ultimately the primary product goal, a single predeclared composite
+selection metric should replace this rule before training; it must not be
+chosen after inspecting test results.
+
+\section{Final evaluation and report}
+
+After the architecture, checkpoint, preprocessing, label set, and thresholds
+are frozen, evaluate fold 10 exactly once for the official run.  Report:
+
+\begin{itemize}[leftmargin=*]
+	\item type-head label-wise and exact-match accuracy;
+	\item macro and micro AP, macro AUROC, macro F1, and per-label AP, F1,
+	      sensitivity, specificity, precision, and support;
+	\item binary accuracy, balanced accuracy, sensitivity, specificity,
+	      precision, F1, AUROC, AP, and confusion matrix;
+	\item the number of records and patients in each partition;
+	\item invalid-input and unsupported-label counts; and
+	\item the model/checkpoint, split, preprocessing, and vocabulary hashes.
+\end{itemize}
+
+The headline test accuracy must always be accompanied by sensitivity and
+specificity.  A classifier can obtain a superficially high accuracy by
+favoring the majority class.  Test results may diagnose a limitation, but
+must not be used to select another checkpoint or threshold; doing so begins a
+new experiment requiring a new untouched holdout or external dataset.
+
+\section{FPGA implementation direction}
+
+For inference, fold batch normalization into convolution weights and biases,
+remove dropout, and initially target signed INT8 weights and activations with
+INT32 accumulation.  Rounding, saturation, zero points, per-layer scales, the
+global-average-pooling reciprocal, padding, tensor layout, and accumulator
+bounds must be explicit in a versioned export bundle.
+
+A practical implementation partition is:
+
+\begin{itemize}[leftmargin=*]
+	\item direct RTL for ADC/sample framing, window-integrity checks, control,
+	      resets, buffering, and optional QRS state machines;
+	\item an HLS-generated or hand-written reusable convolution/MAC engine for
+	      the CNN; and
+	\item direct RTL integration around weight/activation memories and output
+	      packetization.
+\end{itemize}
+
+HLS is a productive first choice for the regular convolution and dense loops
+because it enables rapid resource/latency trade-off studies and C/RTL
+co-simulation.  Hand-written RTL remains appropriate if HLS fails the resource,
+timing, or power budget.  The choice is empirical: synthesize both a small MAC
+prototype and the HLS candidate for the named FPGA before committing to a
+complete implementation.
+
+The external input interface should carry a signed sample, valid/ready
+handshake, sample index or timestamp, and acquisition-status flags.  Optional
+start/resynchronization framing resets history, but ordinary operation does not
+place an end marker after each ten-second interval.  The core must absorb the
+250~Hz stream even while inference is active; a bounded input FIFO covers
+memory-arbitration stalls, and an overflow invalidates affected histories.  A
+configuration interface sets the hop size subject to the synthesized minimum
+and exposes the model/version identifier.
+
+The output should carry the newest-sample index, history start index,
+model/version identifier, integrity and warm-up status, type logits or scores,
+binary logit or score, and valid/ready handshake.  All scores for one update
+become visible atomically.  Output backpressure must not stall acquisition: the
+latest result is held in an output register or FIFO while capture continues. An
+invalid history must produce an explicit invalid status rather than a confident
+negative classification.
+
+\section{Verification and regression plan}
+
+Verification proceeds through four numerical representations:
+
+\begin{enumerate}[leftmargin=*]
+	\item training-time PyTorch FP32;
+	\item batch-normalization-folded FP32;
+	\item an authoritative bit-accurate Python/C++ integer model; and
+	\item RTL, followed by the implemented FPGA design.
+\end{enumerate}
+
+Folded FP32 logits should agree with the original model within a frozen
+floating-point tolerance.  Quantization quality is assessed on validation
+data using the complete metric report, not only classification agreement.
+RTL must agree bit-for-bit with the integer reference at block boundaries and
+at both final heads.
+
+Cocotb regressions should cover the resampler, normalization, convolution,
+requantization, ReLU, pooling, dense heads, memories, and top-level protocol.
+Directed vectors must include zero, impulse, extrema, rounding boundaries,
+saturation, convolution padding edges, reset during warm-up, input and output
+backpressure, counter wraparound, FIFO overflow, hop reconfiguration, malformed
+resynchronization, many overlapping windows, and representative real ECG
+streams assembled from training/validation records.  Tests must prove that
+capture continues during inference, each output references the intended 2,500
+samples, scores change atomically at exactly the requested cadence, and no
+stale bank is reused.  Random constrained vectors supplement but do not replace
+directed boundary tests.
+
+The gate sequence is:
+
+\begin{enumerate}[leftmargin=*]
+	\item Python unit tests and FP32/folded/integer parity;
+  \item block-level and end-to-end cocotb behavioral simulation, including a
+        continuous stream lasting many inference hops;
+	\item HLS C simulation and C/RTL co-simulation where HLS is used;
+	\item Vivado synthesis with utilization and timing checks;
+	\item focused post-synthesis and post-implementation simulation;
+  \item on-board continuous replay of the same versioned sample streams; and
+	\item measured latency, throughput, resource use, power, and output parity.
+\end{enumerate}
+
+The final FPGA is not accepted merely because its thresholded classes match.
+Intermediate integer tensors and final logits must match the integer oracle,
+all relevant timing constraints must be covered, and repeated-window tests
+must show no stale state or lost samples.
+
+\section{Acceptance criteria and open decisions}
+
+Before model training begins, freeze the target vocabulary, binary-label
+definition, Lead-II electrode geometry assumption, loss weighting, checkpoint
+selection metric, and split manifest.  Before RTL begins, freeze the selected
+checkpoint and the complete integer arithmetic contract.
+
+The work remains incomplete until the following are measured rather than
+assumed:
+
+\begin{itemize}[leftmargin=*]
+	\item per-label and binary performance on unseen patients;
+	\item calibration and operating thresholds appropriate to the stated use;
+	\item performance on signals acquired by the intended physical electrodes;
+	\item INT8 degradation and worst-case accumulator bounds;
+	\item FPGA DSP, BRAM, LUT, timing, latency, and power results; and
+	\item robustness to noise, motion, contact loss, and out-of-distribution
+	      inputs.
+\end{itemize}
+
+If the model cannot meet the desired validation performance, the next
+controlled experiments should be longer recording duration, QRS/RR auxiliary
+features, or an additional physical lead.  Model complexity should be added
+only after identifying the failure mode; a transformer or recurrent model is
+not the default next step for this small FPGA-oriented baseline.
+
+\begin{thebibliography}{9}
+
+	\bibitem{ptbxl}
+	P.~Wagner et al., ``PTB-XL, a large publicly available electrocardiography
+	dataset,'' version 1.0.3, PhysioNet.
+	\url{https://physionet.org/content/ptb-xl/1.0.3/}
+
+	\bibitem{rajoub2018}
+	M.~Rajoub et al., ``Modified positioning of a smartphone based single-lead
+	electrocardiogram device improves detection of atrial flutter,''
+	\emph{Journal of Electrocardiology}, 2018.
+	\url{https://pubmed.ncbi.nlm.nih.gov/30177334/}
+
+	\bibitem{vitis-hls}
+	AMD, ``Vitis High-Level Synthesis User Guide (UG1399).''
+	\url{https://docs.amd.com/r/en-US/ug1399-vitis-hls/}
+
+	\bibitem{cocotb}
+	cocotb contributors, ``cocotb documentation.''
+	\url{https://docs.cocotb.org/en/stable/}
+
+\end{thebibliography}
+
+\end{document}

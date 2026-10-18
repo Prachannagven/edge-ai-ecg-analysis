@@ -5,3 +5,9 @@
 # Datasets
 datasets/*
 
+# Training artifacts
+python-training/.venv/
+python-training/artifacts/
+python-training/runs/
+python-training/**/__pycache__/
+python-training/.pytest_cache/
