@@ -1,0 +1,260 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,booktabs,tabularx,array,enumitem,xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue!50!black,linkcolor=black,citecolor=black}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}
+\newcommand{\pending}[1]{\textcolor{red!65!black}{[To be confirmed: #1]}}
+\newcommand{\heading}[1]{\subsection*{#1}}
+\title{ICMR First in the World Challenge, 2026\\Part A: Research Proposal}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-15mm}
+\textbf{Proposed category:} A---development of proof of concept.\\
+\textbf{Proposed duration:} 24 months. Funding request and justification belong in Part B; no amount is claimed here.
+
+\textbf{Draft status.} This anonymised draft follows items 1--17 of Part A in the supplied call. Research activities and milestones below are proposed. Preliminary results are drawn from saved project artifacts. Red fields require applicant confirmation before submission. No investigator or institution is identified.
+
+\textbf{Call-fit qualification.} Low-cost FPGA arrhythmia classification already exists. The candidate research contribution is a jointly evaluated operating envelope linking single-lead recognition, false-positive burden, numerical fidelity and uninterrupted acquisition. Worldwide novelty of this contribution is \emph{not established}; a documented literature and patent assessment is a prerequisite for claiming eligibility under this call. An integration improvement alone may not meet its requirements.
+
+\section*{1. Title of the proposal}
+Low-Cost, Lightweight Single-Lead Arrhythmia Detection through Clinically Constrained Learning and Continuous FPGA Inference
+
+\section*{2. Structured summary}
+\heading{(i) Rationale/gaps}
+Portable rhythm assessment requires reliable performance on unseen patients and affordable computation. Existing project experiments reveal a sensitivity--false-positive trade-off, while physical acquisition, numerical fidelity and external clinical performance remain unverified. Closing these linked gaps is necessary before a compact classifier can support supervised clinical evaluation.
+
+\heading{(ii) Novelty}
+We propose to investigate whether a compact waveform model can preserve a clinically specified sensitivity--false-positive operating envelope through fixed-point conversion and uninterrupted single-lead acquisition. The hypothesis links model selection to measured system behaviour. Its worldwide novelty requires formal assessment; FPGA classification and low cost alone are established approaches.
+
+\heading{(iii) Objectives}
+Develop and evaluate a compact Lead-II model for twelve predefined rhythm-related findings and their aggregate presence; quantify sensitivity at constrained false-positive rates; implement and verify continuous fixed-point inference on a resource-limited FPGA; and assess transfer to independent recordings and a supervised feasibility cohort. Establish reproducible performance, power, latency, acquisition-integrity and cost evidence, including conditions under which the approach fails.
+
+\heading{(iv) Methods including regulatory strategy}
+Use patient-separated PTB-XL development data, training-only preprocessing statistics and prospectively frozen thresholds. Reserve independent external data because the existing test fold has informed development. Compare floating-point and integer models, verify hardware against an integer reference, and replay continuous streams before human acquisition. Conduct a proposed observational feasibility study using independently adjudicated reference recordings. Obtain ethics approval and consent before recruitment. Determine device classification and applicable permissions with the Central Drugs Standard Control Organisation under the Medical Devices Rules, 2017. Clinical decisions remain with treating clinicians; study outputs are investigational.
+
+\heading{(v) Expected outcome, uses and impact}
+Deliver a reproducible model, verified FPGA proof of concept, explicit performance limitations and an external feasibility report. Successful results could support affordable offline rhythm assessment in supervised primary-care and outpatient settings. The study will establish feasibility rather than demonstrate mortality reduction, universal arrhythmia exclusion, autonomous referral, or readiness for commercial clinical deployment.
+
+\section*{3. Keywords}
+Single-lead electrocardiography, arrhythmia classification, field-programmable gate array, constrained sensitivity, fixed-point inference, clinical validation.
+
+\section*{4. Abbreviations}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+ECG & Electrocardiogram\\
+FPGA & Field-programmable gate array\\
+CNN & Convolutional neural network\\
+FPR & False-positive rate\\
+TPR & True-positive rate (sensitivity)\\
+AP & Average precision\\
+AUROC & Area under the receiver operating characteristic curve\\
+RTL & Register-transfer level\\
+HLS & High-level synthesis\\
+CDSCO & Central Drugs Standard Control Organisation\\
+\end{tabularx}
+Abbreviations are expanded on first substantive use below. Dataset label codes are defined in Section 10.
+
+\section*{5. Problem statement}
+An electrocardiogram (ECG) provides evidence of cardiac electrical activity, but access to recording equipment does not ensure timely interpretation. Portable rhythm assessment could help supervised services identify recordings requiring clinical review. A useful system must make its intended findings, recording geometry, failure modes and operating thresholds explicit. A short single-lead recording cannot establish absence of all cardiac disease or exclude an intermittent arrhythmia outside the observed interval.
+
+Automated classification is complicated by coexisting findings, imbalanced labels, patient-specific morphology and changes in electrode placement. Randomly partitioning beats can place signals from the same person in training and evaluation. A high overall accuracy can also conceal poor sensitivity or excessive false positives. Public-dataset performance therefore needs patient separation, condition-wise reporting and independent validation in the intended acquisition environment.
+
+The project has implemented a compact convolutional neural network (CNN) that consumes ten seconds of Lead-II ECG. One output head predicts twelve rhythm-related findings; a second predicts whether any finding in that target set is present. Initial experiments establish software feasibility but expose an unresolved operating-point problem. In Trial 2, validation sensitivity was 60.4\% at 4.83\% false-positive rate (FPR). The frozen validation threshold produced 58.7\% sensitivity and 95.4\% specificity on the previously inspected test fold. This did not satisfy the configured 80\% sensitivity target at FPR no greater than 5\%.
+
+The field-programmable gate array (FPGA) implementation remains a design plan. No completed acquisition board, measured power, resource utilisation, timing closure, numerical hardware parity, or clinical validation is evidenced by the repository. Continuous input creates additional requirements: coherent overlapping histories, uninterrupted sample capture, explicit invalid-input status and correctly timestamped outputs.
+
+The research problem is whether the required recognition performance and measured implementation constraints can be achieved together on a small, affordable platform. Failure is plausible: single-lead information may be insufficient, label definitions may limit clinical relevance, or quantisation and device noise may erode performance. These possibilities require explicit decision gates rather than an assumed successful product.
+
+\section*{6. Rationale of the study}
+The project connects two barriers: recognising clinically defined rhythm findings at acceptable false-positive burden, and preserving that behaviour in a continuously acquiring embedded system. The PTB-XL dataset offers a reproducible starting point with patient identifiers and recommended folds~\cite{ptbxl}. Existing low-cost CNN accelerators and FPGA ECG systems demonstrate that hardware acceleration is established~\cite{greco,malathi}. Consequently, novelty must be assessed against their complete methods rather than inferred from platform choice.
+
+A small network with ordinary convolutions permits controlled numerical analysis and direct comparison across software and hardware. Constraining model selection by sensitivity and FPR makes the trade-off visible. Linking this to integrity-aware acquisition tests whether numerical equivalence translates into dependable system behaviour. External recordings then test the more difficult assumption that a public-dataset model transfers to physical electrodes and a new population.
+
+For local and national services, an offline implementation could reduce dependence on remote computation and support portable assessment where specialist review is limited. International relevance lies in a reproducible method for evaluating compact classifiers across computational and acquisition changes. Affordability, clinical benefit and worldwide originality remain hypotheses to be evaluated. The proposed proof-of-concept stage will determine whether further product development is justified.
+
+\section*{7. Gaps to be covered}
+The work addresses insufficient sensitivity at low false-positive rates, uncertain transfer from public recordings to physical Lead-II acquisition, absent fixed-point and hardware validation, and unmeasured resource, power and cost requirements. It also resolves operating-threshold, input-integrity and clinical-label definitions before independent evaluation.
+
+\section*{8. Study objectives}
+\begin{enumerate}
+\item Develop a compact Lead-II classifier and quantify sensitivity under predefined false-positive constraints using patient-separated development data.
+\item Implement continuous FPGA inference with verified integer equivalence, coherent overlapping windows and explicit acquisition-integrity reporting.
+\item Evaluate frozen models on independent data and supervised recordings against blinded clinical adjudication.
+\item Measure latency, power, resources and prototype cost to determine feasibility for subsequent clinical product development.
+\end{enumerate}
+
+\section*{9. Significance of the project}
+\heading{(i) Clinical need}
+Supervised outpatient and primary-care assessment may benefit from portable rhythm recordings with interpretable automated support. The proposed system targets selected rhythm findings and provides evidence for clinician review. It must distinguish a negative target score from an unusable recording. Ten-second histories offer a manageable initial experiment but may miss intermittent episodes. The study will measure that limitation and avoid translating recording-level labels into claims about long-term disease absence. The intended population is adults undergoing clinically indicated rhythm assessment; final inclusion criteria and clinical workflow require protocol approval.
+
+\heading{(ii) Technical solution}
+A five-stage one-dimensional CNN receives 2,500 Lead-II samples at 250 Hz. The current development topology combines mean and maximum temporal pooling with a 32-unit shared layer and condition-specific and aggregate heads. Fixed-point inference will use folded batch normalisation, eight-bit weights and activations, and 32-bit accumulation, subject to measured accuracy. A circular history buffer supports ten-second snapshots refreshed once per second. Acquisition continues during computation. The output includes model identity, timestamps and integrity status. Lead-II electrode geometry and preprocessing will be specified explicitly.
+
+\heading{(iii) Major applications}
+The immediate application is a research platform for supervised rhythm assessment and reproducible embedded-classifier evaluation. Potential later applications include outpatient recording review, primary-care decision support and portable offline acquisition. Continuous replay enables engineering evaluation of repeated inference without treating isolated public records as genuine long-term physiological monitoring. Optional QRS-complex detection may support heart-rate diagnostics; it will not silently become an input to the waveform baseline. Any future unattended alarm, referral recommendation or long-duration monitoring claim will require a separate clinical endpoint and validation programme.
+
+\heading{(iv) Technology status, regulatory status and experimental results}
+Implemented software includes preprocessing, patient-separated training, two-head models, checkpointing and development metrics. Trial 1 selected epoch 28: test binary accuracy 79.5\%, sensitivity 70.4\%, specificity 82.2\%, and AUROC 0.822. Trial 2 selected epoch 15: frozen-threshold test sensitivity 58.7\%, specificity 95.4\%, and accuracy 87.0\%; its validation acceptance target failed. Because fold 10 was inspected in Trial 1, later results are development evidence. Trial 3 is an ongoing validation trade-off study, not a completed external evaluation. RTL directories contain placeholders; measured hardware results are unavailable. No regulatory clearance or ethics approval is documented. The present maturity is an algorithmic feasibility stage, with integrated proof of concept proposed.
+
+\heading{(v) Current best practice and competition}
+Clinical rhythm assessment uses clinician-interpreted ECG recordings and, where indicated, ambulatory monitoring of sufficient duration. A single-lead classifier should be compared with the reference appropriate to its specified findings and setting. The supplied literature includes QRS-based designs, support-vector classifiers, FPGA CNNs, HLS implementations, and a 2026 convolutional-transformer accelerator~\cite{malathi}. Greco and colleagues explicitly investigate low-cost FPGA CNN classification~\cite{greco}. These studies preclude a generic first-ever claim. Comparisons will document dataset, split unit, class definitions, input duration, precision and hardware measurement boundaries. Published headline accuracy from a different task will not serve as a directly comparable performance target. A matched microcontroller software baseline will test whether FPGA deployment provides practical benefit.
+
+\heading{(vi) Proposed superiority and how it will be tested}
+The hypothesised advantage is a compact offline implementation whose recognition operating point remains measurable through integer conversion and continuous capture. Superiority is unproven. Matched comparisons will assess condition-wise recognition, sensitivity at fixed FPR, invalid-input handling, deadline completion, total power and cost. An initial engineering goal is at least 80\% validation sensitivity at no more than 5\% FPR; clinical appropriateness requires agreement before independent testing. Integer conversion should reduce macro AP by no more than 0.01 absolute on development validation, with per-condition losses examined separately. Hardware must reproduce integer-reference logits exactly. If the platform offers no useful advantage over a microcontroller or fails clinical feasibility criteria, the project will report that result and revise the development route.
+
+\section*{10. Methodology}
+\heading{(i) Steps and activities}
+\textbf{Define and freeze the research contract.} In months 1--3, complete novelty assessment, clinical endpoint review, device-risk analysis, independent-data access and the protocol. The initial labels are atrial fibrillation, atrial flutter, supraventricular tachycardia, paroxysmal supraventricular tachycardia, supraventricular arrhythmia, bigeminy, trigeminy, sinus tachycardia, sinus bradycardia, sinus arrhythmia, atrial premature complexes and ventricular premature complexes. Their dataset codes are AFIB, AFLT, SVTAC, PSVT, SVARR, BIGU, TRIGU, STACH, SBRAD, SARRH, PAC and PVC. Inclusion of sinus findings in the aggregate positive class requires clinical confirmation.
+
+\textbf{Develop the model.} Use PTB-XL version 1.0.3; the existing run contains 17,418 training, 2,183 validation and 2,198 test recordings. Use folds 1--8 for fitting and fold 9 for development. Treat fold 10 as previously exposed. Preserve patient separation and annotation-presence targets. Apply the fixed antialiasing filter to 500 Hz Lead-II data, decimate to 250 Hz, centre each window, scale using training statistics and clip consistently. Compare the implemented mean-pooling baseline with mean/max pooling and constrained selection. Reserve separate development calibration data before further fitting. Optional QRS features, extra leads or longer histories are explicitly named contingency experiments.
+
+\textbf{Build and evaluate hardware.} Export the selected model and an authoritative integer reference. Use register-transfer level (RTL) control and buffering with high-level synthesis (HLS) or RTL arithmetic. Verify warm-up, snapshots, reset, overflow and output backpressure. Select the smallest feasible FPGA using synthesis evidence; measure an integrated acquisition prototype before recruitment. Freeze model, thresholds, preprocessing and analysis before independent evaluation. Supplementary schematic and milestone tables appear in Section 16.
+
+\heading{(ii) Sample size calculation}
+For sensitivity 0.80 with approximate 95\% precision $\pm0.08$, $n=1.96^2p(1-p)/d^2$ gives 97 reference-positive participants. Specificity 0.95 with $\pm0.04$ gives 115 negatives. Allowing 10\% unusable recordings, recruit approximately 236 participants through enriched feasibility sampling; this does not estimate population prevalence or individual rare-label accuracy.
+
+\heading{(iii) Statistical analysis}
+Report sensitivity, specificity, precision, FPR, AP, AUROC and confusion matrices with 95\% confidence intervals. Bootstrap by participant for repeated recordings. Compare paired classifiers and floating-point/integer outputs. Report per-label support, unusable recordings and subgroup estimates. Freeze primary endpoints and thresholds; classify additional analyses as exploratory.
+
+\heading{(iv-a) Internal validation in laboratory}
+Assert patient disjointness and preserve versioned manifests, label order and training-derived scales. Report multiple training seeds and condition-wise performance. Check folded floating-point agreement, integer overflow bounds, rounding and saturation. Require bit-exact RTL agreement with the integer reference on intermediate tensors and final logits. Directed inputs cover impulses, extrema, padding, flat or missing signals and reset. Continuous replay covers overlapping histories, sample loss and delayed output consumption. Quantisation calibration uses training data only. Development validation determines implementation choices; independent data remain inaccessible until the system is frozen.
+
+\heading{(iv-b) External validation in relevant environment}
+Select an independent ECG dataset with compatible Lead-II waveforms and harmonisable labels before model freeze. Document provenance, overlap checks and annotation differences. Then assess the frozen device in an approved adult feasibility cohort with simultaneous or closely synchronised reference ECG. Two qualified readers, blinded to model outputs, adjudicate target findings; disagreements receive independent resolution. Analyse representative consecutive recruitment separately from any enriched recruitment. Report placement, noise, unusable windows, participant characteristics and uncertainty. Enrichment supports feasibility estimates but cannot establish screening predictive values or service-level effectiveness.
+
+\heading{(iv-c) Prototype demonstration in operational environment}
+After bench electrical-safety review and applicable approvals, demonstrate supervised acquisition with the intended electrode geometry. Following ten-second warm-up, produce timestamped updates at one-second hops while capture continues. Hardware computation must complete within each hop. Demonstrate explicit invalid status after contact loss, malformed input or overflow, and safe recovery after resynchronisation. Measure total acquisition-to-output delay separately from inference time. Treat repeated overlapping outputs as correlated observations. Clinicians use standard clinical information for care; investigational scores are recorded for the study and do not independently direct treatment.
+
+\heading{(iv-d) Technology readiness for deployment}
+Stage gates require: accepted endpoint and novelty review; reproducible development results; frozen integer contract; hardware numerical parity; measured timing, resources and power; safe integrated acquisition; and independent feasibility evidence. Record whether each gate passes. A laboratory demonstrator is the principal deliverable; an operational feasibility demonstration depends on prior gates and approvals. Deployment readiness additionally requires a confirmed intended use, risk classification, applicable safety and electromagnetic-compatibility evidence, software lifecycle documentation and a quality system. This grant does not presume completion of commercial product certification.
+
+\heading{(iv-e) Escalation to commercialisation}
+Develop a costed bill of materials, assembly plan, component-availability review and comparison with a matched microcontroller implementation. Include electrodes, analogue front end, isolation or protection, power, enclosure and testing in cost estimates. Define a target cost after quotations rather than inventing a unit price. Seek manufacturing and technology-transfer support after a positive feasibility decision. Prepare a regulatory gap assessment under the Medical Devices Rules, 2017~\cite{cdsco}. Obtain advice on classification and investigation permissions; pursue the applicable pathway before clinical deployment. No commercial or manufacturing agreement is currently evidenced.
+
+\heading{(iv-f) Ethical issues and resolution}
+Obtain institutional ethics committee approval and written informed consent before human acquisition. Seek an ethics determination for retrospective public-data analysis and follow dataset terms. Use coded study identifiers, restricted access, encrypted storage and a separate linkage key. Prespecify retention and controlled sharing. Explain device discomfort, skin irritation, privacy risks and the possibility of missed findings. Establish a clinician-led pathway for incidental findings using reference information. Record adverse events and withdrawal. Confirm regulatory requirements for investigation, including applicable CDSCO permissions, before enrolment. Avoid autonomous reassurance or referral messages.
+
+\section*{11. Implementation strategy: Gantt chart}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}Xcccc@{}}
+\toprule
+Activity & M1--6 & M7--12 & M13--18 & M19--24\\
+\midrule
+Novelty, endpoints, protocol, data agreements & $\bullet$ & & &\\
+Model development and threshold calibration & $\bullet$ & $\bullet$ & &\\
+Integer reference and numerical verification & $\bullet$ & $\bullet$ & &\\
+FPGA integration and continuous replay & & $\bullet$ & $\bullet$ &\\
+Acquisition safety and approvals & $\bullet$ & $\bullet$ & $\bullet$ &\\
+Independent dataset evaluation & & & $\bullet$ &\\
+Approved feasibility recruitment & & & $\bullet$ & $\bullet$\\
+Analysis, cost and transfer dossier & & & & $\bullet$\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Decision gates:} Month 3---novelty and intended-use review; month 9---development performance and arithmetic freeze; month 15---bench parity and safe acquisition; month 18---independent dataset report; month 24---feasibility and transfer recommendation. Recruitment begins only after the required approvals and hardware safety gate. If the novelty review fails, reassess suitability for this call before submission or award progression.
+
+\section*{12. Expected outcomes and deliverables}
+\begin{enumerate}
+\item A versioned dataset manifest, explicit target definitions, patient-separated development report and a documented sensitivity--FPR trade-off.
+\item A frozen compact model, calibration metadata, fixed-point arithmetic specification, reproducible export bundle and integer golden vectors.
+\item An FPGA proof of concept demonstrating uninterrupted capture, coherent ten-second histories, one-second update scheduling and explicit invalid-input status.
+\item Measured resource utilisation, timing, total power, latency, acquisition integrity and prototype bill of materials, compared with a matched software baseline.
+\item Independent dataset results and, subject to approvals and preceding gates, an observational feasibility report with participant-level uncertainty and condition-wise limitations.
+\item A novelty assessment, risk register, regulatory gap assessment and evidence-based recommendation on further development.
+\end{enumerate}
+Success could support subsequent development of affordable offline rhythm-assessment tools for supervised care. The study will establish technical and clinical feasibility, including negative findings. Reduction in morbidity, mortality or service costs would require later outcome studies.
+
+\section*{13. Future plans for technology development/transfer}
+If feasibility gates pass, refine electrode ergonomics, robustness and manufacturability; expand independent multicentre evaluation; and establish the quality, safety and software documentation required for the intended device. Examine longer monitoring and revised label sets as separately validated versions. Transfer the verified design, model provenance, manufacturing specifications and risk documentation through an agreed licensing route. If single-lead performance remains inadequate, investigate an additional lead or longer observation before enlarging the network. Commercialisation depends on regulatory permissions and demonstrated clinical utility.
+
+\section*{14. Conflict of interest declaration}
+\pending{Investigators must declare financial, commercial, advisory and intellectual-property interests, or affirm that none exist. The repository cannot establish this declaration.}
+
+\section*{15. Intellectual property status}
+\pending{Confirm ownership, inventorship, disclosures, patent filings and licensing obligations. No patent evidence was located; complete prior-art and freedom-to-operate reviews before protection or transfer.}
+
+\section*{16. Additional supplementary information}
+The following technical tables may be exported as an anonymised supplementary PDF within the call's 5 MB limit. They form part of this draft and do not claim an existing attachment.
+
+\heading{Figure 1. Proposed system flow}
+\begin{center}
+\fbox{\parbox{0.92\linewidth}{\centering
+Lead-II electrodes and protected acquisition front end\\
+$\downarrow$\\
+Sample framing, antialiasing and integrity checks\\
+$\downarrow$\\
+250 Hz circular history $\rightarrow$ coherent 2,500-sample snapshot\\
+$\downarrow$\\
+Window centring, fixed training scale and clipping\\
+$\downarrow$\\
+Integer CNN $\rightarrow$ temporal mean/max pooling $\rightarrow$ shared dense layer\\
+$\downarrow$\\
+Twelve condition scores and one aggregate score\\
+$\downarrow$\\
+Calibration, timestamp, model identity and validity status
+}}
+\end{center}
+Input capture continues during inference. The output is invalid during warm-up or following an integrity failure. Optional QRS analysis is a parallel diagnostic branch.
+
+\heading{Table 1. Implemented development topology and proposed deployment}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Component & Specification\\
+\midrule
+Input & One Lead-II channel; ten seconds; 2,500 samples at 250 Hz\\
+Convolution channels & $1\rightarrow16\rightarrow24\rightarrow32\rightarrow48\rightarrow64$\\
+Kernel lengths & 9, 7, 5, 5, 3; stride 2; symmetric padding\\
+Pooling & Trial 1: temporal mean; Trials 2/3: mean concatenated with maximum\\
+Shared layer & 32 units; rectified linear activation; dropout during training only\\
+Outputs & Twelve independent finding logits and one aggregate logit\\
+Numerical target & Eight-bit weights/activations; 32-bit accumulators; verify bounds\\
+Analytical compute & Approximately five million convolution/dense multiply--accumulates per window\\
+Hardware target & Select using measured synthesis, power, latency and cost evidence\\
+\bottomrule
+\end{tabularx}
+Parameter counts and all memory budgets must be regenerated from the selected exported topology. Trial 1's saved run reports 26,445 trainable parameters; mean/max pooling changes that count.
+
+\heading{Table 2. Preliminary evidence and interpretation}
+\small
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+Artifact & Observed result & Interpretation\\
+\midrule
+Trial 1 final test report & Sensitivity 70.44\%; specificity 82.23\%; type macro AP 0.3233 & Software feasibility; selected by validation type macro AP\\
+Trial 2 final metrics & Validation sensitivity 60.36\% at FPR 4.83\%; frozen-threshold test sensitivity 58.73\%, FPR 4.60\% & Configured acceptance failed; test fold already exposed\\
+Trial 3 interim trade-offs & At epoch 15: validation sensitivity 80.28\% at FPR 16.65\% & Interim snapshot, not final or independently validated\\
+RTL source directories & Placeholder text files & No implemented hardware evidence\\
+\bottomrule
+\end{tabularx}
+\normalsize
+The Trial 3 snapshot was read during drafting and may change while training continues. Its threshold is selected on validation data and does not establish generalisation. Trial 2 test values above use the frozen validation threshold, rather than a threshold recomputed on test data.
+
+\section*{17. Institutional support, facilities and manpower}
+Implementation requires coordinated clinical, engineering and data-management functions. Proposed responsibilities are: clinical collaborators define endpoints, oversee recruitment and adjudicate reference ECGs; machine-learning personnel maintain data provenance, preprocessing, training and frozen analysis; FPGA personnel implement acquisition control, arithmetic, simulation and bench measurements; a statistician finalises sample-size assumptions and participant-level analysis; and a study coordinator manages consent, coded records and quality checks.
+
+Required facilities include a GPU-capable training workstation, FPGA development and synthesis tools, simulation infrastructure, ECG acquisition and reference equipment, an ECG simulator or safe replay source, power and timing instrumentation, electrical-safety assessment access and secure study-data storage. The repository evidences software development and saved training runs. It does not establish institutional ownership, guaranteed equipment access, clinical agreements or approved staffing.
+
+\pending{Confirm available facilities, sanctioned effort, clinical collaboration, reference-reader availability, data-management responsibilities and letters of support. Include at least one co-investigator from the principal investigator's institution as required by the call. Keep names and identifying institutional details in Part B and portal fields.}
+
+\begin{thebibliography}{9}
+\bibitem{call} Indian Council of Medical Research. \emph{First in the World Challenge Grants (2026): Call and Format for Proposal}. Supplied reference document, Part A, pp. 4--5.
+\bibitem{ptbxl} Wagner P, Strodthoff N, Bousseljot RD, Samek W, Schaeffter T. \emph{PTB-XL, a large publicly available electrocardiography dataset}. Version 1.0.3. PhysioNet; 2022. \url{https://doi.org/10.13026/kfzx-aw45}.
+\bibitem{greco} Greco L, Moscato F, Ritrovato P, Vento M. Fast and low cost FPGA-based architecture for arrhythmia detection with CNN. \emph{Internet of Things}. 2025;33:101705. \url{https://doi.org/10.1016/j.iot.2025.101705}.
+\bibitem{malathi} Malathi L. Efficient FPGA Accelerator for ECG Signal Classification Using dCViTrN and Optimized Booth Multiplier. \emph{Transactions on Emerging Telecommunications Technologies}. 2026;37:e70410. \url{https://doi.org/10.1002/ett.70410}.
+\bibitem{cdsco} Central Drugs Standard Control Organisation. \emph{Medical Devices Rules, 2017, and medical-device regulatory information}. Consult the current rules, amendments and applicable guidance before investigation. \url{https://cdsco.gov.in/opencms/opencms/en/Acts-and-rules/Medical-Devices-Rules/}.
+\end{thebibliography}
+
+% Draft provenance (not identifying material for Part A): project README.md;
+% PLAN.md; python-training/ARCHITECTURE.md and implementation; single-lead
+% model specification; lead-ii-training/trial-{1,2,3} code/configuration;
+% trial-1 final_test_metrics.json, trial-2 final_metrics.json,
+% trial-3 best_by_tpr.json; supplied references; RTL placeholder directories.
+% Do not reuse exposed PTB-XL fold 10 as a pristine independent holdout.
+\end{document}

@@ -1,7 +1,7 @@
 # Lead-II arrhythmia model
 
 This directory contains the single deployment-oriented experiment described in
-`docs/single_lead_arrhythmia_model.tex`. It is independent of the older
+`docs/single-lead-arrythmia-model/single_lead_arrhythmia_model.tex` at repository root. It is independent of the older
 lead-ablation sweep in `python-training/`.
 
 The model consumes a ten-second Lead-II waveform at 250 Hz and has two heads:
@@ -14,17 +14,17 @@ evaluated once after the best checkpoint is selected.
 
 ```bash
 # Run tests using the existing environment
-../python-training/.venv/bin/python -m pytest -q
+../../python-training/.venv/bin/python -m pytest -q
 
 # One-epoch isolated smoke test
-../python-training/.venv/bin/python -u train.py --device cuda --epochs 1 \
+../../python-training/.venv/bin/python -u train.py --device cuda --epochs 1 \
   --limit 256 --output-dir smoke-runs/pipeline
 
 # Full run
-../python-training/.venv/bin/python -u train.py --device cuda
+../../python-training/.venv/bin/python -u train.py --device cuda
 
 # Resume an interrupted full run
-../python-training/.venv/bin/python -u train.py --device cuda --resume
+../../python-training/.venv/bin/python -u train.py --device cuda --resume
 ```
 
 The full run writes checkpoints, history, logs, final test metrics, and test
