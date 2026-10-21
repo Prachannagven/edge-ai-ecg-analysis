@@ -1,13 +1,42 @@
-# LaTex Retard Files
+# Local datasets; tracked copies are removed from the index, not disk.
+/datasets/
+
+# Python environments and caches.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Experiment outputs stay local; the curated golden bundle is tracked.
+/training/**/runs/
+/training/**/smoke-runs/
+/training/**/artifacts/
+/training/**/checkpoints/
 *.log
+*.pt
+*.pth
+!golden/weights.pt
+
+# LaTeX intermediate files; keep reference and published proposal PDFs.
 *.aux
+*.fls
+*.fdb_latexmk
+*.out
+*.synctex.gz
+*.toc
 
-# Datasets
-datasets/*
-
-# Training artifacts
-python-training/.venv/
-python-training/artifacts/
-python-training/runs/
-python-training/**/__pycache__/
-python-training/.pytest_cache/
+# FPGA tool workspaces and build products.
+.Xil/
+*.jou
+*.str
+*.wdb
+*.vcd
+sim_build/
+vivado*.backup.*
+.DS_Store

@@ -171,7 +171,7 @@ Contingency is 3.33% of the pre-GST project value. Overhead is 10.53% of the sub
 
 ## Supporting Documentation
 
-**Evidence available in this project.** `README.md` defines the reduced-lead FPGA arrhythmia objective. `docs/single-lead-arrythmia-model/single_lead_arrhythmia_model.tex` specifies the rolling Lead-II model, training and verification contract. `lead-ii-training/trial-3/README.md` and its run directory contain training procedures and experiment artifacts. These establish an engineering starting point, not approved clinical performance. The ICMR proposal source contains only an incomplete title and provides no substantive proposal text to reuse.
+**Evidence available in this project.** `README.md` defines the reduced-lead FPGA arrhythmia objective. `docs/single-lead-arrythmia-model/single_lead_arrhythmia_model.tex` specifies the rolling Lead-II model, training and verification contract. `training/lead-ii-training/trial-3/README.md` and its run directory contain training procedures and experiment artifacts. These establish an engineering starting point, not approved clinical performance. The ICMR proposal source contains only an incomplete title and provides no substantive proposal text to reuse.
 
 **Documents to complete before submission.**
 

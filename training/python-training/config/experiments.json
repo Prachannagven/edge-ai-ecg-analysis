@@ -1,0 +1,35 @@
+{
+  "dataset_root": "../../datasets/ptb-xl-dataset/ptb-xl-a-large-publicly-available-electrocardiography-dataset-1.0.3",
+  "output_root": "runs",
+  "manifest_dir": "artifacts",
+  "seeds": [17, 29, 43],
+  "variants": ["waveform_only", "waveform_qrs"],
+  "lead_configs": {
+    "I": {"leads": ["I"], "qrs_lead": "I"},
+    "II": {"leads": ["II"], "qrs_lead": "II"},
+    "III": {"leads": ["III"], "qrs_lead": "III"},
+    "aVR": {"leads": ["aVR"], "qrs_lead": "aVR"},
+    "aVL": {"leads": ["aVL"], "qrs_lead": "aVL"},
+    "aVF": {"leads": ["aVF"], "qrs_lead": "aVF"},
+    "V1": {"leads": ["V1"], "qrs_lead": "V1"},
+    "V2": {"leads": ["V2"], "qrs_lead": "V2"},
+    "V3": {"leads": ["V3"], "qrs_lead": "V3"},
+    "V4": {"leads": ["V4"], "qrs_lead": "V4"},
+    "V5": {"leads": ["V5"], "qrs_lead": "V5"},
+    "V6": {"leads": ["V6"], "qrs_lead": "V6"},
+    "I-II": {"leads": ["I", "II"], "qrs_lead": "II"},
+    "I-V1": {"leads": ["I", "V1"], "qrs_lead": "I"},
+    "II-V1": {"leads": ["II", "V1"], "qrs_lead": "II"},
+    "I-II-V1": {"leads": ["I", "II", "V1"], "qrs_lead": "II"},
+    "all12": {"leads": ["I", "II", "III", "aVR", "aVL", "aVF", "V1", "V2", "V3", "V4", "V5", "V6"], "qrs_lead": "II"}
+  },
+  "training": {
+    "batch_size": 128,
+    "epochs": 100,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "workers": 0,
+    "patience": 15,
+    "qrs_dropout": 0.1
+  }
+}
