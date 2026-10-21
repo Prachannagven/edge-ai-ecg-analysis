@@ -1,0 +1,4 @@
+# Simulation environment only: Python 3.12/3.13, not training's Python 3.14.
+# Model export/evaluation use the existing training/.venv instead.
+cocotb==2.0.1
+pyserial==3.5

@@ -1,0 +1,12 @@
+.venv/
+build/
+model/ptq_bringup/
+__pycache__/
+.pytest_cache/
+*.vvp
+*.fst
+*.vcd
+*.log
+*.jou
+.Xil/
+tb/results.xml
