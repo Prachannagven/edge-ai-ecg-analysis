@@ -1,8 +1,10 @@
 # Frozen software architecture: Lead II + I
 
-The selected engineering baseline is `golden/lead-ii-i-epoch11-fp32-v1`,
-exported from the II + I trial's epoch 11. The authoritative weights and
-numeric contract are in [`../golden/`](../golden/README.md) and its manifest.
+The selected FP32 engineering baseline is `lead-ii-i-epoch11-fp32-v1`,
+exported from the II + I trial's epoch 11. Its authoritative weights and
+numeric contract are in [`non-quantized-golden/`](non-quantized-golden/README.md).
+The current integer image is in [`../golden/`](../golden/README.md); see
+[`lead-ii-i-training/qat/`](lead-ii-i-training/qat/README.md) for training.
 The earlier [Phase 1 proposal](python-training/ARCHITECTURE.md) and the
 single-lead LaTeX design document remain historical background.
 

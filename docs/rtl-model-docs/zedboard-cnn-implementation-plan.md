@@ -7,13 +7,12 @@ Implementation lives in `rtl-implementation/cnn-inference/`. Target
 SystemVerilog, standalone ARM firmware and USB-UART recorded-ECG replay.
 ARM preprocessing comes first; acquisition/AFE hardware is outside this version.
 
-`golden/` remains the immutable epoch-11 FP32 reference. First create a clearly
-labelled PTQ bring-up image using calibrated scaling, rounding and saturation.
-Later fine-tune from golden using quantization-aware training (QAT) and promote
-an integer release to `quantized_golden/`. Do not call the PTQ image the final
-quantized golden model. QAT simulates quantization while optimizing master
-weights; the export still encodes integers. It can compensate for, but does not
-eliminate, quantization error.
+The immutable epoch-11 FP32 reference is in `training/non-quantized-golden/`.
+`golden/` now holds the selected full-data QAT integer image. The QAT path is
+`training/lead-ii-i-training/qat/`. Do not call the PTQ image a QAT-trained or
+clinical release. QAT uses exact integer forward arithmetic and a
+straight-through backward approximation; export still encodes integers. It
+can compensate for, but does not eliminate, quantization error.
 
 QAT must retain the same topology, memory bounds, INT8 weights, INT16
 activations, symmetric zero points, per-output-channel weight scales,

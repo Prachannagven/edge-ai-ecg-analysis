@@ -13,7 +13,7 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Experiment outputs stay local; the curated golden bundle is tracked.
+# Experiment outputs stay local; both curated model bundles are tracked.
 /training/**/runs/
 /training/**/smoke-runs/
 /training/**/artifacts/
@@ -21,7 +21,7 @@ htmlcov/
 *.log
 *.pt
 *.pth
-!golden/weights.pt
+!training/non-quantized-golden/weights.pt
 
 # LaTeX intermediate files; keep reference and published proposal PDFs.
 *.aux

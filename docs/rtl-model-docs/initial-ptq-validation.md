@@ -44,6 +44,6 @@ Detailed ignored outputs: `build/ptq_validation.json` and
 Image ID `0x54327861`, image CRC32 `0x9d9a03fd`, 49,152 bytes.
 The image and calibration manifest are under `model/ptq_bringup/`.
 
-QAT remains a later training phase. It must preserve the documented hardware
-contract and be selected/qualified on its exported integer behavior before
-promotion to `quantized_golden/`.
+QAT is now set up in `training/lead-ii-i-training/qat/`. Its selected full-data
+checkpoint must be exported and qualified on integer behavior before replacing
+the provisional PTQ image in root `golden/`.

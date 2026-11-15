@@ -1,10 +1,6 @@
 {
   "schema_version": 1,
-  "model_id": "lead-ii-i-epoch11-fp32-v1",
-  "frozen_at_utc": "2026-10-21T09:03:43.096289+00:00",
-  "architecture": "LeadIITradeoffCNN",
-  "precision": "FP32",
-  "parameter_count": 28637,
+  "format": "zedboard_w8a16_acc48_q16",
   "leads": [
     "II",
     "I"
@@ -23,37 +19,8 @@
     "PAC",
     "PVC"
   ],
-  "sample_rate": 250,
-  "samples": 2500,
-  "input_shape": [
-    1,
-    2,
-    2500
-  ],
-  "normalization_scales": {
-    "II": 0.16332479671660896,
-    "I": 0.1732253285790648
-  },
-  "binary_target": "logical OR of the 12 listed annotation-presence labels",
-  "binary_threshold": 0.3040909171104431,
-  "threshold_comparison": ">=",
-  "scores_calibrated": false,
-  "selection": {
-    "partition": "PTB-XL strat_fold 9",
-    "required_tpr": 0.8,
-    "epoch": 11,
-    "validation_point": {
-      "epoch": 11,
-      "required_tpr": 0.8,
-      "threshold": 0.3040909171104431,
-      "tpr": 0.8007889546351085,
-      "fpr": 0.1610978520286396,
-      "tp": 406,
-      "fn": 101,
-      "fp": 270,
-      "tn": 1406
-    }
-  },
+  "sample_rate_hz": 250,
+  "window_samples": 2500,
   "preprocessing": {
     "input_units": "mV",
     "accepted_input_sample_rates": [
@@ -203,132 +170,48 @@
     "dtype": "float32",
     "layout": "batch,channel,time"
   },
-  "source": {
-    "checkpoint": "training/lead-ii-i-training/trial-1/runs/lead_ii_i_tradeoff_seed17/checkpoints/epoch_011.pt",
-    "checkpoint_sha256": "a6f0887a90228050b2e4b23bb5626be16fb2b41713370ef7cc895e809d425a78",
-    "best_by_tpr_sha256": "5d703517c3b248354709f9734616a10922646d47685f0718ff486df905261c5a",
-    "history_sha256": "87e21e39e5a215eb69152ae019b7ae3de1b2ba70bac7a72311aaa4e38070051e",
-    "epochs_recorded": 30,
-    "training_run_spec": {
-      "architecture": "LeadIITradeoffCNN",
-      "lead": "II+I",
-      "leads": [
-        "II",
-        "I"
-      ],
-      "normalization_scales": {
-        "II": 0.16332479671660896,
-        "I": 0.1732253285790648
-      },
-      "labels": [
-        "AFIB",
-        "AFLT",
-        "SVTAC",
-        "PSVT",
-        "SVARR",
-        "BIGU",
-        "TRIGU",
-        "STACH",
-        "SBRAD",
-        "SARRH",
-        "PAC",
-        "PVC"
-      ],
-      "binary_target": "logical OR of labels",
-      "seed": 17,
-      "sample_rate": 250,
-      "samples": 2500,
-      "partitions": {
-        "train": "strat_fold 1-8",
-        "validation": "strat_fold 9",
-        "test": "unused until epoch selection"
-      },
-      "partition_sizes": {
-        "train": 17418,
-        "validation": 2183
-      },
-      "device": "cuda:0",
-      "parameter_count": 28637,
-      "training": {
-        "batch_size": 128,
-        "epochs": 50,
-        "learning_rate": 0.001,
-        "weight_decay": 0.0005,
-        "workers": 0,
-        "type_loss_weight": 1,
-        "binary_loss_weight": 3,
-        "ranking_loss_weight": 1,
-        "ranking_margin": 0.5,
-        "required_tprs": [
-          0.8,
-          0.75,
-          0.7
-        ],
-        "augmentation": {
-          "gain_min": 0.9,
-          "gain_max": 1.1,
-          "noise_std": 0.015
-        }
-      }
-    }
+  "normalization_scales": {
+    "II": 0.16332479671660896,
+    "I": 0.1732253285790648
   },
-  "environment": {
-    "python": "3.14.4",
-    "torch": "2.13.0",
-    "numpy": "2.5.2",
-    "scipy": "1.18.1",
-    "wfdb": "4.3.1",
-    "pandas": "3.0.5",
-    "scikit-learn": "1.9.0"
-  },
-  "evaluation_scope": "Exploratory: fold 10 was previously exposed, and lead configuration was confirmed after its comparison. No test threshold retuning.",
-  "dataset": {
-    "name": "PTB-XL",
-    "version": "1.0.3",
-    "metadata_sha256": {
-      "ptbxl_database.csv": "7600de9c1b27d181d850b3c6038a35d7c3ddb6bb33b702e3a20252a6859d216b",
-      "scp_statements.csv": "ad05b0b1fcae83bb1230755ad9cfc7c96f303feddc08a4a9ad5bdc9ca63bac8f",
-      "SHA256SUMS.txt": "b7224b92b341511ec3ceb13dc6652079b2c36a06504bcb49506f157f51dc695d"
-    },
-    "split_membership_sha256": {
-      "train": "5b5399f36cf78111216bb930fa12592edad598f8e56b79a31c11b1aa021fef69",
-      "validation": "7118114f4f10c56823d1a2a8d31e874132987c122d297697df49619a0aa1e0a7",
-      "test": "7f30403b535a537fcebf2926497db2ada506c34c767b30e032dfd28a6ab465d6"
-    }
-  },
-  "metrics": {
-    "validation": {
-      "records": 2183,
-      "positive_records": 507,
-      "negative_records": 1676,
-      "threshold": 0.3040909171104431,
-      "accuracy": 0.8300503893724233,
-      "sensitivity": 0.8007889546351085,
-      "specificity": 0.8389021479713604,
-      "fpr": 0.1610978520286396,
-      "precision": 0.6005917159763313,
-      "f1": 0.6863905325443787,
+  "source_fp32_bundle": "training/non-quantized-golden",
+  "source_fp32_weights_sha256": "8248dacfd4cbf301be2a5f425e435e2617bda3a14b918475a7b8e5819419240c",
+  "calibration_image_sha256": "b21e731e9d21d4594391d6d22ab0009b734135223d66083ffc2b55f6ac3185e0",
+  "image_sha256": "6d53dae2c158c0eba4986508173eba3503478fd7f3991d971fbe14e557a44a99",
+  "image_crc32": 152674040,
+  "weight_bits": 8,
+  "activation_bits": 16,
+  "accumulator_bits": 48,
+  "logit_fraction_bits": 16,
+  "method": "QAT_EXACT_INTEGER_FORWARD",
+  "qat_epoch": 1,
+  "qat_checkpoint_sha256": "9e2d16f47e548885d292930b787be48d44f2472feb3170285eaeef2489310b8b",
+  "model_id": 2653755124,
+  "binary_threshold_q16": -20118,
+  "validation": {
+    "binary_auroc": 0.8956741655015936,
+    "type_macro_ap": 0.23949690428977877,
+    "selected_q16_threshold": -20118,
+    "at_required_tpr": {
+      "required_tpr": 0.8,
+      "threshold": -20118.0,
+      "tpr": 0.8007889546351085,
+      "fpr": 0.15393794749403342,
       "tp": 406,
       "fn": 101,
-      "tn": 1406,
-      "fp": 270
+      "fp": 258,
+      "tn": 1418,
+      "accuracy": 0.8355474118185983
     },
-    "test": {
-      "records": 2198,
-      "positive_records": 504,
-      "negative_records": 1694,
-      "threshold": 0.3040909171104431,
-      "accuracy": 0.8061874431301183,
-      "sensitivity": 0.7559523809523809,
-      "specificity": 0.8211334120425029,
-      "fpr": 0.17886658795749705,
-      "precision": 0.5570175438596491,
-      "f1": 0.6414141414141414,
-      "tp": 381,
-      "fn": 123,
-      "tn": 1391,
-      "fp": 303
-    }
-  },
-  "weights_sha256": "8248dacfd4cbf301be2a5f425e435e2617bda3a14b918475a7b8e5819419240c"
+    "at_original_threshold": {
+      "tp": 431,
+      "fn": 76,
+      "fp": 390,
+      "tn": 1286,
+      "tpr": 0.8500986193293886,
+      "fpr": 0.23269689737470167,
+      "accuracy": 0.7865322950068713
+    },
+    "records": 2183
+  }
 }

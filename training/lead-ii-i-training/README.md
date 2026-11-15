@@ -1,7 +1,10 @@
 # II + I training
 
 **Selected baseline:** epoch 11 and its validation-selected 80% TPR threshold
-are frozen in [`../../golden/`](../../golden/README.md). This experiment stopped
+are archived in [`../non-quantized-golden/`](../non-quantized-golden/README.md).
+The current integer image and QAT workflow are in
+[`../../golden/`](../../golden/README.md) and [`qat/`](qat/README.md).
+This experiment stopped
 at epoch 30; all original checkpoints remain local. The 50-epoch settings below
 describe the original planned schedule. Resuming it creates further experiment
 results and does not change golden. See [workspace notes](../README.md).

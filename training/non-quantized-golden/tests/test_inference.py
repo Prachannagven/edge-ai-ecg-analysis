@@ -5,8 +5,7 @@ import pytest
 import torch
 from scipy.signal import resample_poly
 
-from golden.infer import HERE, load_bundle, predict, preprocess
-from golden.verify import verify
+from fp32_bundle import BUNDLE as HERE, load_bundle, predict, preprocess, verify
 
 
 def test_frozen_hashes_and_reference():

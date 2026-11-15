@@ -23,8 +23,8 @@ build/sim/Vcnn_inference_ip: $(RTL) tb/regression.cpp
 	mkdir -p build/sim
 	verilator --cc --exe --build -j 4 -DCNN_SIM --top-module cnn_inference_ip --Mdir build/sim $(RTL) $(abspath tb/regression.cpp)
 sim: build/sim/Vcnn_inference_ip
-	$< model/ptq_bringup
-test:
+	$< $(ROOT)/golden
+test: firmware-data
 	$(PYTHON) -m unittest discover -s tests -v
 synth:
 	mkdir -p build
