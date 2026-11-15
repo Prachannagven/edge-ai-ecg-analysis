@@ -1,1 +1,1 @@
-"""Frozen Lead II + I FP32 inference reference."""
+"""Quantized II+I model bundle. See manifest.json for release status."""

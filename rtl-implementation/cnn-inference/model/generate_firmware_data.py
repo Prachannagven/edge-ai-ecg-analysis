@@ -8,7 +8,7 @@ ROOT=P.parents[1]
 sys.path.insert(0,str(P))
 from reference.integer_model import load_image
 def main():
-    image=P/'model/ptq_bringup/model.bin'
+    image=ROOT/'golden/model.bin'
     info=load_image(image)
     meta=json.loads((ROOT/'golden/manifest.json').read_text())
     out=P/'build/generated';out.mkdir(parents=True,exist_ok=True)

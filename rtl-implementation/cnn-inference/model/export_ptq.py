@@ -14,9 +14,8 @@ from torch.utils.data import DataLoader
 
 PROJECT = Path(__file__).resolve().parents[1]
 ROOT = PROJECT.parents[1]
-sys.path[:0] = [str(ROOT), str(PROJECT), str(ROOT / "training/lead-ii-training/trial-1"), str(ROOT / "training/lead-ii-training/trial-3")]
-from golden.infer import load_bundle, preprocess
-from golden.verify import verify
+sys.path[:0] = [str(ROOT / "training"), str(ROOT), str(PROJECT), str(ROOT / "training/lead-ii-training/trial-1"), str(ROOT / "training/lead-ii-training/trial-3")]
+from fp32_bundle import BUNDLE, load_bundle, preprocess, verify
 from reference.integer_model import ARCH_ID, MAGIC, LAYERS, quantize_input, load_image, run
 
 def main():
@@ -36,7 +35,7 @@ def main():
     ids = []
     examples = []
     if args.synthetic_only:
-        with np.load(ROOT / "golden/reference.npz") as ref:
+        with np.load(BUNDLE / "reference.npz") as ref:
             with torch.no_grad(): model(torch.from_numpy(ref["preprocessed"]))
     else:
         from leadii.data import load_metadata
@@ -65,7 +64,7 @@ def main():
         for module in (model.hidden, model.type_head, model.any_head):
             folded.append((module.weight.double().numpy(), module.bias.double().numpy()))
     # Verify algebraic BN folding before quantization.
-    with np.load(ROOT / "golden/reference.npz") as ref, torch.no_grad():
+    with np.load(BUNDLE / "reference.npz") as ref, torch.no_grad():
         x = torch.from_numpy(ref["preprocessed"])
         y = x
         for i, (w,b) in enumerate(folded[:5]):
@@ -116,7 +115,7 @@ def main():
     (args.output / "manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
     # Synthetic vectors are exported using the actual packed image, not an alternate model.
     image = load_image(args.output / "model.bin")
-    with np.load(ROOT / "golden/reference.npz") as ref:
+    with np.load(BUNDLE / "reference.npz") as ref:
         q = quantize_input(ref["preprocessed"])
     inputs = [q, np.zeros((2,2500),dtype=np.int16)]
     impulse = inputs[1].copy(); impulse[0,0]=32767; impulse[1,-1]=-32767; inputs.append(impulse)

@@ -8,8 +8,8 @@ import numpy as np
 import torch
 from sklearn.metrics import average_precision_score,roc_auc_score
 P=Path(__file__).resolve().parents[1];ROOT=P.parents[1]
-sys.path[:0]=[str(P),str(ROOT),str(ROOT/'training/lead-ii-training/trial-1'),str(ROOT/'training/lead-ii-training/trial-3')]
-from golden.infer import load_bundle
+sys.path[:0]=[str(P),str(ROOT/'training'),str(ROOT),str(ROOT/'training/lead-ii-training/trial-1'),str(ROOT/'training/lead-ii-training/trial-3')]
+from fp32_bundle import load_bundle
 from leadii.data import load_metadata
 from trial3.multilead_data import MultiLeadDataset
 from reference.integer_model import load_image,quantize_input,run

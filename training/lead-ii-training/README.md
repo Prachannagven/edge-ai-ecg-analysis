@@ -1,7 +1,7 @@
 # Lead-II training index
 
-Historical single-lead experiments. The frozen final II + I baseline is in
-[`../../golden/`](../../golden/README.md); repository-level commands now use
+Historical single-lead experiments. The frozen FP32 II + I baseline is in
+[`../non-quantized-golden/`](../non-quantized-golden/README.md); repository-level commands now use
 the shared `training/.venv/` environment.
 
 Single-lead PTB-XL experiments for the FPGA arrhythmia CNN. Paths below are

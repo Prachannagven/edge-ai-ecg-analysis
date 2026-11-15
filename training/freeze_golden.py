@@ -20,9 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "training/lead-ii-training/trial-1"))
 sys.path.insert(0, str(ROOT / "training/lead-ii-training/trial-3"))
-from golden.infer import preprocess
-from golden.model import LeadIITradeoffCNN as FrozenModel
-from golden.verify import verify
+from fp32_bundle import BUNDLE, preprocess, LeadIITradeoffCNN as FrozenModel, verify
 from leadii.data import TAPS, load_metadata
 from trial3.metrics import binary_at_threshold
 from trial3.model import LeadIITradeoffCNN as TrainingModel
@@ -50,7 +48,7 @@ def evaluate(model, dataset, threshold):
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=ROOT / "golden")
+    parser.add_argument("--output", type=Path, default=ROOT / "training/non-quantized-golden-reexport")
     args = parser.parse_args()
     output = args.output.resolve()
     if any((output / name).exists() for name in ("weights.pt", "manifest.json", "reference.npz", "SHA256SUMS")):
@@ -148,7 +146,7 @@ def main() -> None:
 
     output.mkdir(parents=True, exist_ok=True)
     for name in ("__init__.py", "model.py", "infer.py", "verify.py", "README.md"):
-        src = ROOT / "golden" / name
+        src = BUNDLE / name
         if src.resolve() != (output / name).resolve():
             shutil.copy2(src, output / name)
     torch.save({name: value.detach().cpu().clone() for name, value in model.state_dict().items()}, output / "weights.pt")

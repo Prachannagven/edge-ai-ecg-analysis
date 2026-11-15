@@ -1,6 +1,7 @@
 # Training workspace
 
-The selected inference model is frozen in [`../golden/`](../golden/README.md).
+The FP32 reference is archived in [`non-quantized-golden/`](non-quantized-golden/README.md).
+The selected full-data QAT integer image is in [`../golden/`](../golden/README.md).
 The current design is summarized in [ARCHITECTURE.md](ARCHITECTURE.md).
 All experiments, schedulers and their local outputs live here. Moving these
 directories did not delete any runs, weights, normalization caches or datasets.
@@ -10,9 +11,11 @@ directories did not delete any runs, weights, normalization caches or datasets.
 | `python-training/` | Original twelve-lead/lead-ablation experiment matrix |
 | `lead-ii-training/trial-{1,2,3}/` | Single-Lead-II experiments and shared paired-lead trainer |
 | `lead-ii-i-training/trial-1/` | Selected II + I experiment; epochs 1–30 saved locally |
+| `lead-ii-i-training/qat/` | Exact-integer-forward quantization-aware fine-tuning and image export |
+| `non-quantized-golden/` | Archived checksum-covered FP32 reference bundle |
 | `lead-ii-vi-training/trial-1/` | II + V1 comparison; epochs 1–30 saved locally (`vi` is the historical folder spelling) |
 | `run_paired_training.py` | Resumable II + I → II + V1 training queue |
-| `freeze_golden.py` | Reproducible export and verification of the selected checkpoint |
+| `freeze_golden.py` | Reproducible re-export of the archived FP32 checkpoint |
 | `tests/`, `pytest.ini` | Queue tests and consolidated test configuration |
 | `.venv/` | Shared local Python environment; ignored by Git |
 
@@ -28,8 +31,10 @@ From the repository root (Python 3.14 on x86-64 Linux for the pinned environment
 ```bash
 python3.14 -m venv training/.venv
 training/.venv/bin/python -m pip install --only-binary=:all: -r training/python-training/requirements.txt
-training/.venv/bin/python -m pytest -c training/pytest.ini
+cd training && .venv/bin/python -m pytest -c pytest.ini
+cd ..
 training/.venv/bin/python -m golden.verify
+training/.venv/bin/python training/verify_non_quantized.py
 ```
 
 Place PTB-XL 1.0.3 at
@@ -49,7 +54,8 @@ learning-rate schedules. All three trade-off runs were stopped at 30 epochs;
 II + V1 used an explicit 30-epoch override. Thus the original queue would resume
 II + I toward 50 and will reject II + V1's completed 30-epoch metadata against
 its original 50-epoch config. Do not run it expecting to reproduce the already
-frozen comparison. New training is a new experiment, and does not update golden.
+frozen comparison. New FP32 training is a new experiment and does not update
+the archived bundle. See the [QAT guide](lead-ii-i-training/qat/README.md).
 
 The original matrix is run from `training/python-training/` with `../.venv/bin/python`.
 The three latest trial histories use folds 1–8 for training and 9 for validation;
@@ -68,5 +74,5 @@ It checks the export against the archived model, replays validation and fold 10
 with the frozen threshold, and writes inference-only weights, metadata and
 synthetic reference vectors. It refuses to overwrite an existing bundle.
 
-All ordinary runs, caches, virtual environments and datasets are ignored. Only
-the inference weights and reference files in `golden/` are intentionally tracked.
+All ordinary runs, caches, virtual environments and datasets are ignored. The
+archived FP32 bundle and integer image/reference in `golden/` are tracked.

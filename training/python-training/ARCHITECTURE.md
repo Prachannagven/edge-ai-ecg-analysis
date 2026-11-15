@@ -1,8 +1,9 @@
 # Phase 1 ECG classifier: lead-ablation architecture and experimental specification
 
 Historical Phase 1 proposal. The selected II + I model and measured results are
-now governed by [the frozen architecture](../ARCHITECTURE.md) and
-[`golden/`](../../golden/README.md). The proposal below is retained as background.
+now governed by [the frozen architecture](../ARCHITECTURE.md) and the archived
+[`non-quantized-golden/`](../non-quantized-golden/README.md). The integer image
+is in [`golden/`](../../golden/README.md). The proposal below is retained as background.
 
 ## 1. Objective and scope
 

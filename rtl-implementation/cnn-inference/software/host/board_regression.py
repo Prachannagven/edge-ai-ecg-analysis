@@ -25,7 +25,7 @@ def result(port,expected,model_id,packet_id,sequence):
         return words
 def main():
     a=argparse.ArgumentParser(description=__doc__);a.add_argument('--port',required=True)
-    a.add_argument('--fixtures',type=Path,default=P/'model/ptq_bringup')
+    a.add_argument('--fixtures',type=Path,default=P.parents[1]/'golden')
     a.add_argument('--raw-golden',action='store_true',help='also stream golden raw physical-mV input for ten seconds')
     args=a.parse_args()
     import serial

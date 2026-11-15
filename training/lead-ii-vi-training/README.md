@@ -1,7 +1,7 @@
 # II + V1 training
 
-Historical comparison. The selected II + I baseline is in
-[`../../golden/`](../../golden/README.md). This comparison completed 30 epochs
+Historical comparison. The selected FP32 II + I baseline is in
+[`../non-quantized-golden/`](../non-quantized-golden/README.md). This comparison completed 30 epochs
 with an explicit override; its original config still records the planned
 50-epoch schedule. See [queue limitations](../README.md) before resuming it.
 

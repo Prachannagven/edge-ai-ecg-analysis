@@ -1,7 +1,8 @@
 # PTB-XL Phase 1 training
 
-Historical lead-ablation matrix. The selected II + I model is in
-[`../../golden/`](../../golden/README.md); see the current
+Historical lead-ablation matrix. The selected FP32 II + I model is in
+[`../non-quantized-golden/`](../non-quantized-golden/README.md); the integer
+image is in [`../../golden/`](../../golden/README.md). See the current
 [architecture](../ARCHITECTURE.md). Run the commands below from this directory.
 
 ```bash

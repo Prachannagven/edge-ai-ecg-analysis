@@ -54,9 +54,10 @@ Do not treat source-file availability as passing the hardware release gates.
 | `build/` | Ignored tool outputs, generated constants and reports |
 | `model/ptq_bringup/` | Ignored, reproducible temporary image and test vectors |
 
-`golden/` is read-only input to export. QAT checkpoints will later live under
-`training/lead-ii-i-training/qat/`; a promoted `quantized_golden/` does not exist
-yet. No floating-point golden weights are replaced by this implementation.
+The archived FP32 input to calibration is `training/non-quantized-golden/`.
+QAT code and local checkpoints live under `training/lead-ii-i-training/qat/`.
+Root `golden/` contains the selected full-data QAT integer image and matching
+regression fixtures; its manifest records the checkpoint and numeric contract.
 
 ## Reproduce model and simulation
 
@@ -180,10 +181,10 @@ before every input frame. Weights remain in PL BRAM across windows.
 
 ## Later QAT release
 
-Current export uses calibrated rounding and saturation for bring-up only.
-Later QAT must optimize under this exact integer contract and export weights,
+The initial image uses calibrated rounding and saturation for bring-up only.
+QAT now optimizes under this exact integer forward contract and exports weights,
 biases, scales/multipliers, shifts, threshold and model ID. If topology,
 operators, widths and layout remain unchanged, reload the image through AXI;
 the RTL architecture and bitstream need not change. A changed numeric contract
 does require a hardware review. Preserve FP32 golden and re-run integer/RTL/
-board regressions before promoting `quantized_golden/`.
+board regressions before promoting the root `golden/` image to a QAT candidate.
