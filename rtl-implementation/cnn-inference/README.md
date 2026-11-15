@@ -73,12 +73,16 @@ and checks all 13 result logits for the reference, zero and impulse windows.
 Logs are under `build/xsim/stage_*.log`; the runner requires the regression
 PASS marker, since XSim can exit with status zero after an internal error.
 The run passed on the host on 2026-11-16. Restricted sandbox execution raised
-an internal XSim exception; use a normal host terminal. The main Vivado
-launcher currently reports no valid license, so synthesis/implementation
-require resolving the installed tool's licensing. Board testing remains pending.
+an internal XSim exception; use a normal host terminal. Batch synthesis and
+board builds use `scripts/vivado2026.sh`, which reproduces the environment
+setup in the user's `vivado2026` alias. License detection succeeds on the host
+with this setup (BASIC license active through 2027-09-22). Board testing remains pending.
 
-`scripts/sim_xsim.tcl` provides the project-based Vivado alternative once the
-main launcher is licensed.
+`scripts/sim_xsim.tcl` provides the project-based Vivado alternative:
+
+```sh
+bash scripts/vivado2026.sh -mode batch -source scripts/sim_xsim.tcl
+```
 
 From this directory, using the repository's configured training environment:
 

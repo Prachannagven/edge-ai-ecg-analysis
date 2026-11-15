@@ -1,6 +1,6 @@
 ROOT := ../..
 PYTHON ?= $(abspath $(ROOT)/training/.venv/bin/python)
-VIVADO ?= /opt/Xilinx/2026.1/Vivado/bin/vivado
+VIVADO ?= bash scripts/vivado2026.sh
 SIM_PYTHON ?= $(abspath build/sim-venv/bin/python)
 RTL := rtl/cnn_config_pkg.sv rtl/axis_fifo.sv rtl/cnn_inference_core.sv rtl/cnn_inference_ip.sv
 .PHONY: export lint sim test synth board clean firmware-data cocotb evaluate numeric
