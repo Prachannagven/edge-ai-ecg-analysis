@@ -17,6 +17,8 @@ firmware-data:
 	$(PYTHON) model/generate_firmware_data.py
 export:
 	$(PYTHON) model/export_ptq.py
+xsim:
+	$(PYTHON) scripts/sim_xsim.py
 lint:
 	verilator --lint-only --timing --top-module cnn_inference_ip $(RTL)
 build/sim/Vcnn_inference_ip: $(RTL) tb/regression.cpp
