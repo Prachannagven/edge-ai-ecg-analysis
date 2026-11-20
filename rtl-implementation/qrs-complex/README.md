@@ -68,3 +68,22 @@ false detections per hour, and heart-rate error, then run synthesis/timing/
 resource analysis for the target FPGA. It must not be used to make care or
 hospital decisions until it has undergone appropriate clinical validation and
 regulatory review.
+
+### Integrated Lead II + I bring-up update
+
+The current `rtl-model` design instantiates this detector at 250 Hz and feeds
+it the post-FIR, normalized, quantized Lead II stream. Real PTB-XL waveforms
+exposed a startup defect in the original zero-valued threshold: nonzero
+background energy could hold the detector in a single candidate indefinitely.
+The detector now initializes a noise estimate while its integration window
+fills, gates candidate detection until that baseline exists, and updates the
+noise estimate slowly in both directions. The existing synthetic 100 BPM
+test and the integrated CNN regression pass with the change.
+
+Ten curated fold-10 PTB-XL reference inputs are under `final_outputs/` at the
+repository root. On the exact preprocessed Lead II input used by the board,
+RTL simulation produced valid estimates for all ten; each was within 5 BPM of
+WFDB XQRS on the raw Lead II recording. This is a small replay smoke test, not
+a sensitivity/PPV assessment, and WFDB XQRS is an algorithmic reference rather
+than a beat annotation. The updated ZedBoard image must be rebuilt before
+physical replay so the board contains this threshold initialization fix.

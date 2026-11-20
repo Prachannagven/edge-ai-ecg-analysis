@@ -15,6 +15,12 @@ This project does not decide whether a person should go to hospital.
 - Five end-to-end vectors: golden synthetic, zero, boundary impulses, and two
   actual PTB-XL training records. All 13 logits and 57,781 intermediate tensor
   values **per vector** agree exactly with the integer Python model.
+- Ten curated PTB-XL fold-10 replay samples are in `../../final_outputs/`.
+  The exact integer model returns YES for five target-arrhythmia records and NO
+  for five NORM/no-target-code references. After fixing QRS threshold startup,
+  RTL simulation gives valid BPM for all ten, within 5 BPM of WFDB XQRS on the
+  raw Lead II. This is a curated smoke-test set, not an accuracy evaluation;
+  see `final_outputs/instructions.md` and its manifest for selection details.
 - Eight Python/C tests cover ties-to-even, quantization, image decoding,
   protocol/CRC and exact ARM-algorithm preprocessing parity.
 - 100,000 RTL arithmetic cases exercise signed 48×31 multiplication, all shifts,
@@ -28,13 +34,16 @@ This project does not decide whether a person should go to hospital.
   preprocessing, DMA setup and UART transfer). This is modeled latency, not a
   physical board measurement.
 - ZedBoard synthesis, place/route, timing checks and bitstream generation
-  completed for the combined CNN + QRS design at 50 MHz. Final reports are in
-  `../../docs/rtl-model-docs/pnr-reports/`: WNS +0.445 ns, WHS +0.024 ns,
-  zero setup/hold violations, 10,086 LUTs, 12,588 FFs, 54 BRAMs and 18 DSPs.
-  Vectorless power estimate is 1.771 W at medium confidence; no power budget
+  completed for the combined CNN + QRS design at 50 MHz, including the QRS
+  threshold-startup fix. Final reports are in
+  `../../docs/rtl-model-docs/pnr-reports/`: WNS +0.235 ns, WHS +0.013 ns,
+  zero setup/hold violations, 10,296 LUTs, 12,640 FFs, 54 BRAMs and 18 DSPs.
+  Vectorless power estimate is 1.770 W at medium confidence; no power budget
   was configured. The 100 MHz attempt failed setup timing and is not used.
 - Vitis 2026.1 built the standalone Cortex-A9 app and FSBL, and Bootgen
-  created an SD-card `BOOT.BIN` for the combined CNN + QRS image. No physical board has been programmed or
+  created an updated SD-card `BOOT.BIN` at
+  `build/zedboard-package/BOOT.BIN` (4,233,396 bytes) with the QRS threshold
+  fix. No physical board has been programmed or
   tested yet, so UART, DMA, cache behavior and on-board inference remain
   bring-up checks.
 

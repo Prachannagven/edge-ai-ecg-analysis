@@ -135,12 +135,17 @@ serial framing, FSBL startup, DMA/cache behavior, exact on-board logits and
 hardware latency remain to be verified. These implementation checks are
 separate from dataset-wide diagnostic performance or clinical validation.
 
-## CNN + QRS ZedBoard image: 2026-11-20
+## CNN + QRS ZedBoard image: 2026-11-21 update
 
-The streaming QRS detector was integrated into the CNN AXI stream. The output
-frame now carries the heart-rate estimate alongside the binary and subtype
-logits. Vivado XSim passed the three CNN golden fixtures and a synthetic
-60 BPM integrated QRS test before board implementation.
+The streaming QRS detector is integrated into the CNN AXI stream. The output
+frame carries the heart-rate estimate alongside the binary and subtype logits.
+The original detector initialized its adaptive threshold to zero, which could
+leave it stuck on nonzero real ECG baseline energy. It now learns a noise
+floor while its integration window fills and tracks the registered integrated
+envelope, avoiding a long sample-to-noise combinational path. RTL simulation
+passes the CNN fixtures, synthetic QRS regression, and ten curated PTB-XL
+fold-10 samples; the estimated BPM is within 5 BPM of WFDB XQRS for those
+examples (see `../../final_outputs/samples_manifest.json`).
 
 The first full-system implementation at 100 MHz routed but failed setup
 timing: WNS -8.083 ns, with the critical path through the QRS integrated
@@ -149,16 +154,17 @@ to 50 MHz; the CNN inference workload remains 2,832,351 PL cycles (about
 56.65 ms at that clock), below the one-second input-window hop interval.
 
 At 50 MHz, Vivado 2026.1 synthesis, place/route, setup/hold checks, DRC,
-bitstream generation and XSA export passed. Routed setup WNS is +0.445 ns and
-hold WHS is +0.024 ns, with no failing setup/hold endpoints. Utilization is
-10,086 LUTs, 12,588 slice registers, 54 BRAM tiles and 18 DSPs. Vectorless
-power is estimated at 1.771 W with medium confidence; it is not a board
+bitstream generation and XSA export passed after the QRS threshold fix. Routed
+setup WNS is +0.235 ns and hold WHS is +0.013 ns, with no failing setup/hold
+endpoints. Utilization is 10,296 LUTs, 12,640 slice registers, 54 BRAM tiles
+and 18 DSPs. Vectorless power is estimated at 1.770 W with medium confidence; it is not a board
 measurement and there is no configured power budget. Full reports are in
 `pnr-reports/`.
 
 Vitis 2026.1 built the standalone Cortex-A9 firmware and FSBL against this XSA.
 Bootgen created `rtl-implementation/cnn-inference/build/zedboard-package/BOOT.BIN`
-(4,233,268 bytes), including the PL bitstream and application. Companion
+(4,233,396 bytes), including the PL bitstream and application. This is the
+current image containing the QRS threshold fix. Companion
 `.bit`, `.elf`, and `.xsa` are in the same package directory. The files are
 generated outputs and are not committed. Physical SD boot, UART, DMA, QRS
 estimation on real ECG and full board inference are still to be checked.

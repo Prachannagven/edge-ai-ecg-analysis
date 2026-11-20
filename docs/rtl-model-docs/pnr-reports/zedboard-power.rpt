@@ -1,16 +1,16 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
--------------------------------------------------------------------------------------------------------------------------------------------------
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
-| Date             : Fri Nov 20 16:57:18 2026
+| Date             : Sat Nov 21 01:00:40 2026
 | Host             : pranav-inspirion-linux running 64-bit Ubuntu 26.04 LTS
-| Command          : report_power -file /tmp/fpga-rtl-model-worktree/docs/rtl-model-docs/pnr-reports/zedboard-power.rpt
+| Command          : report_power -file system_wrapper_power_routed.rpt -pb system_wrapper_power_summary_routed.pb -rpx system_wrapper_power_routed.rpx
 | Design           : system_wrapper
 | Device           : xc7z020clg484-1
 | Design State     : routed
 | Grade            : commercial
 | Process          : typical
 | Characterization : Production
--------------------------------------------------------------------------------------------------------------------------------------------------
+----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 Power Report
 
@@ -30,7 +30,7 @@ Table of Contents
 ----------
 
 +--------------------------+--------------+
-| Total On-Chip Power (W)  | 1.771        |
+| Total On-Chip Power (W)  | 1.770        |
 | Design Power Budget (W)  | Unspecified* |
 | Power Budget Margin (W)  | NA           |
 | Dynamic (W)              | 1.622        |
@@ -53,20 +53,20 @@ Table of Contents
 | On-Chip                  | Power (W) | Used     | Available | Utilization (%) |
 +--------------------------+-----------+----------+-----------+-----------------+
 | Clocks                   |     0.015 |        3 |       --- |             --- |
-| Slice Logic              |     0.009 |    26248 |       --- |             --- |
-|   LUT as Logic           |     0.008 |     9371 |     53200 |           17.61 |
-|   CARRY4                 |    <0.001 |      598 |     13300 |            4.50 |
-|   Register               |    <0.001 |    12588 |    106400 |           11.83 |
+| Slice Logic              |     0.009 |    26520 |       --- |             --- |
+|   LUT as Logic           |     0.008 |     9581 |     53200 |           18.01 |
+|   CARRY4                 |    <0.001 |      618 |     13300 |            4.65 |
+|   Register               |    <0.001 |    12640 |    106400 |           11.88 |
 |   LUT as Distributed RAM |    <0.001 |      516 |     17400 |            2.97 |
-|   F7/F8 Muxes            |    <0.001 |      595 |     53200 |            1.12 |
+|   F7/F8 Muxes            |    <0.001 |      594 |     53200 |            1.12 |
 |   LUT as Shift Register  |    <0.001 |      199 |     17400 |            1.14 |
 |   Others                 |     0.000 |      432 |       --- |             --- |
-| Signals                  |     0.013 |    22416 |       --- |             --- |
-| Block RAM                |     0.020 |       54 |       140 |           38.57 |
+| Signals                  |     0.013 |    22667 |       --- |             --- |
+| Block RAM                |     0.019 |       54 |       140 |           38.57 |
 | DSPs                     |     0.006 |       18 |       220 |            8.18 |
 | PS7                      |     1.559 |        1 |       --- |             --- |
 | Static Power             |     0.149 |          |           |                 |
-| Total                    |     1.771 |          |           |                 |
+| Total                    |     1.770 |          |           |                 |
 +--------------------------+-----------+----------+-----------+-----------------+
 
 
@@ -76,7 +76,7 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.079 |       0.062 |      0.017 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.078 |       0.061 |      0.017 |       NA    | Unspecified | NA         |
 | Vccaux    |       1.800 |     0.015 |       0.000 |      0.015 |       NA    | Unspecified | NA         |
 | Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |

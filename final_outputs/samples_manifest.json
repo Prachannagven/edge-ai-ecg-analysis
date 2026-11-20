@@ -1,0 +1,463 @@
+{
+  "format_version": 1,
+  "dataset": "PTB-XL 1.0.3",
+  "dataset_license": "Creative Commons Attribution 4.0 International",
+  "source_partition": "fold 10 (PTB-XL held-out test partition)",
+  "sample_rate_hz": 500,
+  "sample_duration_seconds": 10,
+  "raw_shape": [
+    5000,
+    2
+  ],
+  "raw_units": "mV",
+  "lead_order": [
+    "II",
+    "I"
+  ],
+  "golden_model_id": 2653755124,
+  "binary_threshold_score": 0.42385295631347053,
+  "arrhythmia_codes_considered": [
+    "AFIB",
+    "AFLT",
+    "SVTAC",
+    "PSVT",
+    "SVARR",
+    "BIGU",
+    "TRIGU",
+    "STACH",
+    "SBRAD",
+    "SARRH",
+    "PAC",
+    "PVC"
+  ],
+  "qrs_rtl_simulation": "qrs_heart_rate.sv with SAMPLE_RATE_HZ=250 fed the same FIR/resampled/normalized/quantized Lead II samples as the FPGA; one 10-second window per sample",
+  "bpm_reference": "WFDB XQRS detection on raw PTB-XL Lead II at 500 Hz; this is an algorithmic reference because PTB-XL does not provide beat annotations for these records",
+  "selection_note": "Samples were selected from the fold-10 test partition to give five positive model decisions on target arrhythmia-coded records and five negative model decisions on NORM records with none of the model target codes. This is a curated smoke-test set, not an unbiased performance estimate.",
+  "records": [
+    {
+      "file": "reference_arrythmia/reference_arrythmia_01_ecg00240.npy",
+      "category": "reference_arrythmia",
+      "ecg_id": 240,
+      "partition": "PTB-XL fold 10 (held-out test partition)",
+      "sample_rate_hz": 500,
+      "units": "mV",
+      "lead_order": [
+        "II",
+        "I"
+      ],
+      "shape": [
+        5000,
+        2
+      ],
+      "reference_status": "arrhythmia",
+      "ptbxl_target_codes": [
+        "SBRAD"
+      ],
+      "fpga_model_arrhythmia": "YES",
+      "binary_model_score": 0.7460696207153612,
+      "binary_decision_threshold": 0.42385295631347053,
+      "condition_scores_uncalibrated": {
+        "AFIB": 0.3785272891551846,
+        "AFLT": 0.02726538337168297,
+        "SVTAC": 0.012289523588627154,
+        "PSVT": 0.01633743049138251,
+        "SVARR": 0.14511725588860364,
+        "BIGU": 0.054722030792726035,
+        "TRIGU": 0.01668305294695483,
+        "STACH": 0.3166861676932197,
+        "SBRAD": 0.285166621931823,
+        "SARRH": 0.45562623718016154,
+        "PAC": 0.3361539664244112,
+        "PVC": 0.27436352316947565
+      },
+      "qrs_rtl_simulated_bpm": 49,
+      "wfdb_xqrs_reference_bpm": 49.5,
+      "qrs_absolute_error_bpm": 0.5,
+      "qrs_rtl_valid": true,
+      "sha256": "8622e564926ecb17dc5714bfa1fb2d2a6c86e3fc7d2dfb54fa62b4c4ddb5d7ec",
+      "ptbxl_has_norm_code": false
+    },
+    {
+      "file": "reference_arrythmia/reference_arrythmia_02_ecg00271.npy",
+      "category": "reference_arrythmia",
+      "ecg_id": 271,
+      "partition": "PTB-XL fold 10 (held-out test partition)",
+      "sample_rate_hz": 500,
+      "units": "mV",
+      "lead_order": [
+        "II",
+        "I"
+      ],
+      "shape": [
+        5000,
+        2
+      ],
+      "reference_status": "arrhythmia",
+      "ptbxl_target_codes": [
+        "PAC"
+      ],
+      "fpga_model_arrhythmia": "YES",
+      "binary_model_score": 0.4530538811027907,
+      "binary_decision_threshold": 0.42385295631347053,
+      "condition_scores_uncalibrated": {
+        "AFIB": 0.14261021927844703,
+        "AFLT": 0.025663087081613366,
+        "SVTAC": 0.013495736544021177,
+        "PSVT": 0.017448238863127494,
+        "SVARR": 0.11796371898889484,
+        "BIGU": 0.05386959402342805,
+        "TRIGU": 0.016285770266720637,
+        "STACH": 0.19975398870175753,
+        "SBRAD": 0.19455424873815036,
+        "SARRH": 0.42027611579283963,
+        "PAC": 0.24971873812547352,
+        "PVC": 0.15089676609441996
+      },
+      "qrs_rtl_simulated_bpm": 90,
+      "wfdb_xqrs_reference_bpm": 92.02,
+      "qrs_absolute_error_bpm": 2.02,
+      "qrs_rtl_valid": true,
+      "sha256": "2873d9763e65d29adbbbed33a71849d3bc0f96c89aa4f904bfd83692afe5d3f9",
+      "ptbxl_has_norm_code": false
+    },
+    {
+      "file": "reference_arrythmia/reference_arrythmia_03_ecg00336.npy",
+      "category": "reference_arrythmia",
+      "ecg_id": 336,
+      "partition": "PTB-XL fold 10 (held-out test partition)",
+      "sample_rate_hz": 500,
+      "units": "mV",
+      "lead_order": [
+        "II",
+        "I"
+      ],
+      "shape": [
+        5000,
+        2
+      ],
+      "reference_status": "arrhythmia",
+      "ptbxl_target_codes": [
+        "AFLT",
+        "PVC",
+        "SVTAC"
+      ],
+      "fpga_model_arrhythmia": "YES",
+      "binary_model_score": 0.9992315133645618,
+      "binary_decision_threshold": 0.42385295631347053,
+      "condition_scores_uncalibrated": {
+        "AFIB": 0.9931546049816746,
+        "AFLT": 0.5344606603986696,
+        "SVTAC": 0.26972816278046446,
+        "PSVT": 0.22021664885081563,
+        "SVARR": 0.37461551482776556,
+        "BIGU": 0.48771152049801325,
+        "TRIGU": 0.13335524743433988,
+        "STACH": 0.911571627170593,
+        "SBRAD": 0.044061048274279875,
+        "SARRH": 0.490250869552846,
+        "PAC": 0.5882129369680985,
+        "PVC": 0.9892575428209731
+      },
+      "qrs_rtl_simulated_bpm": 150,
+      "wfdb_xqrs_reference_bpm": 152.28,
+      "qrs_absolute_error_bpm": 2.28,
+      "qrs_rtl_valid": true,
+      "sha256": "61dae3bad697923f920cc0b3cd995d5dda6ae20e5aae1f1591451b03d6b90692",
+      "ptbxl_has_norm_code": false
+    },
+    {
+      "file": "reference_arrythmia/reference_arrythmia_04_ecg00452.npy",
+      "category": "reference_arrythmia",
+      "ecg_id": 452,
+      "partition": "PTB-XL fold 10 (held-out test partition)",
+      "sample_rate_hz": 500,
+      "units": "mV",
+      "lead_order": [
+        "II",
+        "I"
+      ],
+      "shape": [
+        5000,
+        2
+      ],
+      "reference_status": "arrhythmia",
+      "ptbxl_target_codes": [
+        "AFIB",
+        "PVC"
+      ],
+      "fpga_model_arrhythmia": "YES",
+      "binary_model_score": 0.9999014009153169,
+      "binary_decision_threshold": 0.42385295631347053,
+      "condition_scores_uncalibrated": {
+        "AFIB": 0.9978302721421863,
+        "AFLT": 0.1602660323277607,
+        "SVTAC": 0.06982960741395697,
+        "PSVT": 0.053392531882904645,
+        "SVARR": 0.3770853712338816,
+        "BIGU": 0.45755327961669884,
+        "TRIGU": 0.06717666491131406,
+        "STACH": 0.6408149932359427,
+        "SBRAD": 0.08892407976320549,
+        "SARRH": 0.6465648279336954,
+        "PAC": 0.5064655514534122,
+        "PVC": 0.9989768858893118
+      },
+      "qrs_rtl_simulated_bpm": 69,
+      "wfdb_xqrs_reference_bpm": 72.64,
+      "qrs_absolute_error_bpm": 3.64,
+      "qrs_rtl_valid": true,
+      "sha256": "67c4759619909c0c67dfdbcf9595bae266645e6359127437123fb12144823a3e",
+      "ptbxl_has_norm_code": false
+    },
+    {
+      "file": "reference_arrythmia/reference_arrythmia_05_ecg00569.npy",
+      "category": "reference_arrythmia",
+      "ecg_id": 569,
+      "partition": "PTB-XL fold 10 (held-out test partition)",
+      "sample_rate_hz": 500,
+      "units": "mV",
+      "lead_order": [
+        "II",
+        "I"
+      ],
+      "shape": [
+        5000,
+        2
+      ],
+      "reference_status": "arrhythmia",
+      "ptbxl_target_codes": [
+        "AFIB"
+      ],
+      "fpga_model_arrhythmia": "YES",
+      "binary_model_score": 0.9700848692745605,
+      "binary_decision_threshold": 0.42385295631347053,
+      "condition_scores_uncalibrated": {
+        "AFIB": 0.887329745979405,
+        "AFLT": 0.20773910053029446,
+        "SVTAC": 0.07207749923258189,
+        "PSVT": 0.07418105333614633,
+        "SVARR": 0.20778179664769722,
+        "BIGU": 0.20595669923887186,
+        "TRIGU": 0.07550486765705726,
+        "STACH": 0.7246754742742889,
+        "SBRAD": 0.08269734267503885,
+        "SARRH": 0.37611813720704657,
+        "PAC": 0.42940693716626743,
+        "PVC": 0.7842777422863236
+      },
+      "qrs_rtl_simulated_bpm": 98,
+      "wfdb_xqrs_reference_bpm": 102.39,
+      "qrs_absolute_error_bpm": 4.39,
+      "qrs_rtl_valid": true,
+      "sha256": "d01dbd1fc3323eff4fc451c80992fc4a382d82a5b5f68e05d6dd0f4a437d842c",
+      "ptbxl_has_norm_code": false
+    },
+    {
+      "file": "reference_good/reference_good_01_ecg00009.npy",
+      "category": "reference_good",
+      "ecg_id": 9,
+      "partition": "PTB-XL fold 10 (held-out test partition)",
+      "sample_rate_hz": 500,
+      "units": "mV",
+      "lead_order": [
+        "II",
+        "I"
+      ],
+      "shape": [
+        5000,
+        2
+      ],
+      "reference_status": "good-reference",
+      "ptbxl_target_codes": [],
+      "fpga_model_arrhythmia": "NO",
+      "binary_model_score": 0.2907794317601571,
+      "binary_decision_threshold": 0.42385295631347053,
+      "condition_scores_uncalibrated": {
+        "AFIB": 0.0840840815139376,
+        "AFLT": 0.008893637551210217,
+        "SVTAC": 0.0055892517175823424,
+        "PSVT": 0.009057044335402682,
+        "SVARR": 0.1068550390945678,
+        "BIGU": 0.027355369305823128,
+        "TRIGU": 0.008971308778689003,
+        "STACH": 0.10903840183063797,
+        "SBRAD": 0.36799393826387733,
+        "SARRH": 0.45165148138484706,
+        "PAC": 0.23794095863744963,
+        "PVC": 0.06465810226487102
+      },
+      "qrs_rtl_simulated_bpm": 60,
+      "wfdb_xqrs_reference_bpm": 60.98,
+      "qrs_absolute_error_bpm": 0.98,
+      "qrs_rtl_valid": true,
+      "sha256": "4ef4f847e7f3552381481da940053bba1c2551587b867adc273ca250047244b2",
+      "ptbxl_has_norm_code": true
+    },
+    {
+      "file": "reference_good/reference_good_02_ecg00038.npy",
+      "category": "reference_good",
+      "ecg_id": 38,
+      "partition": "PTB-XL fold 10 (held-out test partition)",
+      "sample_rate_hz": 500,
+      "units": "mV",
+      "lead_order": [
+        "II",
+        "I"
+      ],
+      "shape": [
+        5000,
+        2
+      ],
+      "reference_status": "good-reference",
+      "ptbxl_target_codes": [],
+      "fpga_model_arrhythmia": "NO",
+      "binary_model_score": 0.08580259202720894,
+      "binary_decision_threshold": 0.42385295631347053,
+      "condition_scores_uncalibrated": {
+        "AFIB": 0.011579185336661774,
+        "AFLT": 0.0040449796126979225,
+        "SVTAC": 0.0018464669355265713,
+        "PSVT": 0.0024501441385589963,
+        "SVARR": 0.040332332829740684,
+        "BIGU": 0.009593119729857035,
+        "TRIGU": 0.002844346997539437,
+        "STACH": 0.051069425011493516,
+        "SBRAD": 0.1098474355680324,
+        "SARRH": 0.2948649378574223,
+        "PAC": 0.12217421622255441,
+        "PVC": 0.020405121984386595
+      },
+      "qrs_rtl_simulated_bpm": 73,
+      "wfdb_xqrs_reference_bpm": 73.08,
+      "qrs_absolute_error_bpm": 0.08,
+      "qrs_rtl_valid": true,
+      "sha256": "205d49eb2039508f4adc55fcfc11c398569870b630c52bd5b86fc2973c030abe",
+      "ptbxl_has_norm_code": true
+    },
+    {
+      "file": "reference_good/reference_good_03_ecg00040.npy",
+      "category": "reference_good",
+      "ecg_id": 40,
+      "partition": "PTB-XL fold 10 (held-out test partition)",
+      "sample_rate_hz": 500,
+      "units": "mV",
+      "lead_order": [
+        "II",
+        "I"
+      ],
+      "shape": [
+        5000,
+        2
+      ],
+      "reference_status": "good-reference",
+      "ptbxl_target_codes": [],
+      "fpga_model_arrhythmia": "NO",
+      "binary_model_score": 0.09331201654076623,
+      "binary_decision_threshold": 0.42385295631347053,
+      "condition_scores_uncalibrated": {
+        "AFIB": 0.014712458143730423,
+        "AFLT": 0.0037118207123509454,
+        "SVTAC": 0.0019378287276000817,
+        "PSVT": 0.002903241986690665,
+        "SVARR": 0.044666543562711755,
+        "BIGU": 0.014678654168119594,
+        "TRIGU": 0.0035511825537656175,
+        "STACH": 0.03735321481255978,
+        "SBRAD": 0.11496646015490763,
+        "SARRH": 0.31331470498652875,
+        "PAC": 0.1278702785244147,
+        "PVC": 0.031923868081893375
+      },
+      "qrs_rtl_simulated_bpm": 63,
+      "wfdb_xqrs_reference_bpm": 64.1,
+      "qrs_absolute_error_bpm": 1.1,
+      "qrs_rtl_valid": true,
+      "sha256": "e22a3a026f59c06cc059a2b151b19882881980cfebd3e0e8c150392d64f5316b",
+      "ptbxl_has_norm_code": true
+    },
+    {
+      "file": "reference_good/reference_good_04_ecg00057.npy",
+      "category": "reference_good",
+      "ecg_id": 57,
+      "partition": "PTB-XL fold 10 (held-out test partition)",
+      "sample_rate_hz": 500,
+      "units": "mV",
+      "lead_order": [
+        "II",
+        "I"
+      ],
+      "shape": [
+        5000,
+        2
+      ],
+      "reference_status": "good-reference",
+      "ptbxl_target_codes": [],
+      "fpga_model_arrhythmia": "NO",
+      "binary_model_score": 0.09080978947067077,
+      "binary_decision_threshold": 0.42385295631347053,
+      "condition_scores_uncalibrated": {
+        "AFIB": 0.012574453553340305,
+        "AFLT": 0.0049121137696154235,
+        "SVTAC": 0.002406418492627559,
+        "PSVT": 0.0033429417910107507,
+        "SVARR": 0.04637145791637446,
+        "BIGU": 0.01238154537921908,
+        "TRIGU": 0.003662493828684023,
+        "STACH": 0.055888320652254464,
+        "SBRAD": 0.10945416109972518,
+        "SARRH": 0.3059564802089028,
+        "PAC": 0.13149004524964583,
+        "PVC": 0.02518183807393464
+      },
+      "qrs_rtl_simulated_bpm": 64,
+      "wfdb_xqrs_reference_bpm": 65.08,
+      "qrs_absolute_error_bpm": 1.08,
+      "qrs_rtl_valid": true,
+      "sha256": "a8386d8da9687abc266d4c0ab35ef458a286dffff31a7c7723b671d1ad2849d1",
+      "ptbxl_has_norm_code": true
+    },
+    {
+      "file": "reference_good/reference_good_05_ecg00059.npy",
+      "category": "reference_good",
+      "ecg_id": 59,
+      "partition": "PTB-XL fold 10 (held-out test partition)",
+      "sample_rate_hz": 500,
+      "units": "mV",
+      "lead_order": [
+        "II",
+        "I"
+      ],
+      "shape": [
+        5000,
+        2
+      ],
+      "reference_status": "good-reference",
+      "ptbxl_target_codes": [],
+      "fpga_model_arrhythmia": "NO",
+      "binary_model_score": 0.3506819227087687,
+      "binary_decision_threshold": 0.42385295631347053,
+      "condition_scores_uncalibrated": {
+        "AFIB": 0.08728992508424009,
+        "AFLT": 0.00738901165187734,
+        "SVTAC": 0.004409181764486944,
+        "PSVT": 0.006567931931709822,
+        "SVARR": 0.09960150557249507,
+        "BIGU": 0.02595735719779685,
+        "TRIGU": 0.007278926721837569,
+        "STACH": 0.1122742311045034,
+        "SBRAD": 0.34707707166142715,
+        "SARRH": 0.44703025759964715,
+        "PAC": 0.2416990757470326,
+        "PVC": 0.06673340611797174
+      },
+      "qrs_rtl_simulated_bpm": 68,
+      "wfdb_xqrs_reference_bpm": 70.92,
+      "qrs_absolute_error_bpm": 2.92,
+      "qrs_rtl_valid": true,
+      "sha256": "29b3649d26e98a859e0d4045a5d47672a9d93626e694e07c04d33664025524e7",
+      "ptbxl_has_norm_code": true
+    }
+  ],
+  "qrs_rtl_sha256": "33eb022b51a756fe0225524d48616f8edc5d4ea5825cbd897d4fadcee6235c9e",
+  "golden_manifest_sha256": "9cbb3bf005aefb81cecc652c306cbbcfca8de44919b37be022762a8bdc47648b"
+}

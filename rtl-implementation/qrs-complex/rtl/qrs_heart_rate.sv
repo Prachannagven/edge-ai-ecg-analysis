@@ -51,6 +51,7 @@ module qrs_heart_rate #(
     logic [INTEGRAL_W-1:0] detection_threshold;
     logic [INTEGRAL_W-1:0] candidate_peak;
     logic in_candidate;
+    logic baseline_initialized;
     logic [31:0] refractory_count;
     logic [31:0] samples_since_qrs;
     logic have_previous_qrs;
@@ -109,6 +110,7 @@ module qrs_heart_rate #(
             noise_level <= '0;
             candidate_peak <= '0;
             in_candidate <= 1'b0;
+            baseline_initialized <= 1'b0;
             refractory_count <= '0;
             samples_since_qrs <= '0;
             have_previous_qrs <= 1'b0;
@@ -139,6 +141,18 @@ module qrs_heart_rate #(
                 if (window_count < WINDOW_COUNT_W'(WINDOW_SAMPLES))
                     window_count <= window_count + 1'b1;
 
+                // Establish a noise floor while the integration window fills.
+                // Starting the threshold at zero makes any real ECG's nonzero
+                // baseline look like one indefinitely long QRS candidate.
+                if (!baseline_initialized) begin
+                    // Use the registered envelope here, rather than the
+                    // same-cycle derivative/square/integrator result. This
+                    // keeps the QRS startup path within the 50 MHz PL budget.
+                    noise_level <= integrated_energy;
+                    if (window_count >= WINDOW_COUNT_W'(WINDOW_SAMPLES - 1))
+                        baseline_initialized <= 1'b1;
+                end
+
                 if (refractory_count != 0)
                     refractory_count <= refractory_count - 1'b1;
                 if (samples_since_qrs != 32'hffff_ffff)
@@ -147,10 +161,11 @@ module qrs_heart_rate #(
                 // Track a threshold excursion and use its local maximum as
                 // the beat location. Adaptive signal/noise estimates follow
                 // the classic 1/4 signal and 1/8 noise update rates.
-                if (!in_candidate && integrated_next > detection_threshold) begin
+                if (baseline_initialized && !in_candidate &&
+                    integrated_next > detection_threshold) begin
                     in_candidate <= 1'b1;
                     candidate_peak <= integrated_next;
-                end else if (in_candidate) begin
+                end else if (baseline_initialized && in_candidate) begin
                     if (integrated_next > candidate_peak)
                         candidate_peak <= integrated_next;
                     if (integrated_next <= detection_threshold) begin
@@ -189,10 +204,17 @@ module qrs_heart_rate #(
                                     ((noise_level - candidate_peak) >> 3);
                         end
                     end
-                end else if (integrated_next < noise_level) begin
-                    // Allow the noise estimate to decay after the signal
-                    // level changes, without a multiplier or divider.
-                    noise_level <= noise_level - ((noise_level - integrated_next) >> 8);
+                end else if (baseline_initialized) begin
+                    // Track the background envelope slowly in both directions.
+                    // This follows baseline/noise changes without following a
+                    // short QRS excursion or requiring a multiplier.
+                    // Track the previous registered envelope. Using
+                    // integrated_next here chains derivative squaring,
+                    // integration and a wide noise update in one cycle.
+                    if (integrated_energy >= noise_level)
+                        noise_level <= noise_level + ((integrated_energy - noise_level) >> 8);
+                    else
+                        noise_level <= noise_level - ((noise_level - integrated_energy) >> 8);
                 end
             end
 
