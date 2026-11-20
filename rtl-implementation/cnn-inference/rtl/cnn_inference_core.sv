@@ -3,6 +3,7 @@ module cnn_inference_core(
     input wire [31:0] model_id, input wire signed [31:0] threshold,
     input wire weight_we, input wire param_we, input wire [12:0] cfg_addr, input wire [31:0] cfg_data,
     input wire job_valid, output wire job_ready, input wire [31:0] job_id, input wire [63:0] job_sequence,
+    input wire [15:0] s_heart_rate_bpm, input wire s_heart_rate_valid,
     input wire [31:0] s_data, input wire [3:0] s_keep, input wire s_last, input wire s_valid,
     output wire s_ready, output wire receiving,
     output wire [31:0] m_data, output wire [3:0] m_keep, output wire m_last,
@@ -41,6 +42,8 @@ module cnn_inference_core(
     logic [1:0] bank_state[0:1]; // 0 free, 1 receiving, 2 ready, 3 computing
     logic [31:0] bank_id[0:1];
     logic [63:0] bank_seq[0:1];
+    logic [15:0] bank_heart_rate_bpm[0:1];
+    logic bank_heart_rate_valid[0:1];
     logic [31:0] bank_ticket[0:1],accept_ticket;
     logic bank_bad[0:1];
     logic rx_active, rx_bank, rx_bad, work_bank, invalid_job;
@@ -62,7 +65,7 @@ module cnn_inference_core(
     logic [4:0] pool_div_count;
     wire [8:0] pool_trial={pool_remainder,pool_dividend[21]};
     logic [31:0] cycle_count;
-    logic [31:0] result_mem[0:3][0:19];
+    logic [31:0] result_mem[0:3][0:20];
     logic [1:0] result_rd,result_wr;
     logic [2:0] result_count;
     logic [4:0] result_beat;
@@ -86,7 +89,7 @@ module cnn_inference_core(
     assign result_present=m_valid;
     assign m_data=result_mem[result_rd][result_beat];
     assign m_keep=4'hf;
-    assign m_last=result_beat==19;
+    assign m_last=result_beat==20;
 `ifdef CNN_SIM
     assign dbg_valid=state==STORE||state==POOL_STORE;
     assign dbg_pool=state==POOL_STORE;
@@ -190,6 +193,7 @@ module cnn_inference_core(
             accept_ticket<=0;bank_ticket[0]<=0;bank_ticket[1]<=0;
             result_rd<=0;result_wr<=0;result_count<=0;result_beat<=0;binary_logit<=0;
             for(integer b=0;b<2;b=b+1) begin bank_state[b]<=0;bank_bad[b]<=0;bank_id[b]<=0;bank_seq[b]<=0;end
+            for(integer b=0;b<2;b=b+1) begin bank_heart_rate_bpm[b]<=0;bank_heart_rate_valid[b]<=0;end
             for(integer b=0;b<8;b=b+1) accum[b]<=0;
             for(integer b=0;b<8;b=b+1)mac_product[b]<=0;
             for(integer b=0;b<12;b=b+1) type_logits[b]<=0;
@@ -198,12 +202,16 @@ module cnn_inference_core(
             if(!model_valid)param_cache_valid<=0;
             if(job_valid&&job_ready) begin
                 rx_bank<=bank_state[0]==0 ? 0:1;rx_active<=1;rx_count<=0;rx_bad<=0;
+                bank_heart_rate_bpm[bank_state[0]==0 ? 0:1]<=s_heart_rate_bpm;
+                bank_heart_rate_valid[bank_state[0]==0 ? 0:1]<=s_heart_rate_valid;
                 bank_ticket[bank_state[0]==0 ? 0:1]<=accept_ticket;
                 accept_ticket<=accept_ticket+1'b1;
                 if(bank_state[0]==0) begin bank_state[0]<=1;bank_id[0]<=job_id;bank_seq[0]<=job_sequence;end
                 else begin bank_state[1]<=1;bank_id[1]<=job_id;bank_seq[1]<=job_sequence;end
             end
             if(s_valid&&s_ready) begin
+                bank_heart_rate_bpm[rx_bank]<=s_heart_rate_bpm;
+                bank_heart_rate_valid[rx_bank]<=s_heart_rate_valid;
                 if(bad_beat || rx_count>=2500) rx_bad<=1;
                 if(rx_count<2500) rx_count<=rx_count+1'b1;
                 if(s_last) begin
@@ -404,6 +412,8 @@ module cnn_inference_core(
                     result_mem[result_wr][6]<=cycle_count;
                     result_mem[result_wr][7]<=binary_logit;
                     for(integer b=0;b<12;b=b+1) result_mem[result_wr][b+8]<=type_logits[b];
+                    result_mem[result_wr][20]<=invalid_job ? 32'd0 :
+                        {15'd0,bank_heart_rate_valid[work_bank],bank_heart_rate_bpm[work_bank]};
                     frame_error<=invalid_job;result_wr<=result_wr+1'b1;
                     total_results<=total_results+1'b1;last_cycles<=cycle_count;
                     bank_state[work_bank]<=0;state<=IDLE;

@@ -1,7 +1,9 @@
 # ZedBoard Vivado implementation reports
 
-Generated from the routed `system_wrapper` implementation for
-`xc7z020clg484-1` with Vivado 2026.1 on 2026-11-16. Recreate them from
+Generated from the routed CNN + QRS `system_wrapper` implementation for
+`xc7z020clg484-1` with Vivado 2026.1 on 2026-11-20. The PL clock is 50 MHz;
+the 100 MHz trial failed setup timing in the QRS energy/detection feedback path.
+Recreate them from
 `rtl-implementation/cnn-inference` with:
 
 ```sh
@@ -13,12 +15,12 @@ make reports-zedboard
 - `zedboard-power.rpt`: Vivado vectorless power estimate.
 - `zedboard-drc.rpt`: routed design rule checks.
 
-The routed design uses 8,550 LUTs, 10,746 slice registers, 54 BRAM tiles,
-and 17 DSPs. Setup WNS is +0.346 ns and hold slack is +0.020 ns at the
-100 MHz fabric clock; neither has failing endpoints.
+The routed design uses 10,086 LUTs, 12,588 slice registers, 54 BRAM tiles,
+and 18 DSPs. At 50 MHz, setup WNS is +0.445 ns and hold slack is +0.024 ns;
+there are no failing setup or hold endpoints.
 
-Vivado estimates 1.827 W total on-chip power (1.677 W dynamic, 0.150 W
-static) and 46.1 C junction temperature under its default 25 C ambient
+Vivado estimates 1.771 W total on-chip power (1.621 W dynamic, 0.150 W
+static) and 45.4 C junction temperature under its default 25 C ambient
 environment assumptions. This is a vectorless, medium-confidence estimate,
 not a board measurement: no SAIF/VCD switching-activity file was supplied,
 and fewer than 25% of internal nodes have user-provided activity. The PS7

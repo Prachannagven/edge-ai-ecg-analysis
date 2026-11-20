@@ -97,7 +97,7 @@ static int launch(uint64_t sequence){
  if(inflight||!(reg(4)&4)){missed_hops++;return -1;}
  Xil_DCacheFlushRange((UINTPTR)tx_window,10000);
  Xil_DCacheFlushRange((UINTPTR)result,sizeof(result));
- if(XAxiDma_SimpleTransfer(&dma,(UINTPTR)result,80,XAXIDMA_DEVICE_TO_DMA)!=XST_SUCCESS){error(3);recover_dma();return -1;}
+ if(XAxiDma_SimpleTransfer(&dma,(UINTPTR)result,84,XAXIDMA_DEVICE_TO_DMA)!=XST_SUCCESS){error(3);recover_dma();return -1;}
  wr(0x20,++job_id);wr(0x24,(uint32_t)sequence);wr(0x28,(uint32_t)(sequence>>32));wr(0,1);
  if(XAxiDma_SimpleTransfer(&dma,(UINTPTR)tx_window,10000,XAXIDMA_DMA_TO_DEVICE)!=XST_SUCCESS){error(4);recover_dma();return -1;}
  active_sequence=sequence;XTime_GetTime(&dma_start);inflight=1;return 0;
@@ -110,7 +110,7 @@ static void poll_dma(void){
  if(!XAxiDma_Busy(&dma,XAXIDMA_DEVICE_TO_DMA)&&!XAxiDma_Busy(&dma,XAXIDMA_DMA_TO_DEVICE)){
   Xil_DCacheInvalidateRange((UINTPTR)result,sizeof(result));inflight=0;
   if(result[0]!=0x52474345||result[1]!=job_id||result[4]!=ECG_MODEL_ID){error(6);recover_dma();return;}
-  send_packet(ECG_RESULT,result,80,active_sequence,job_id);
+  send_packet(ECG_RESULT,result,84,active_sequence,job_id);
  }else{
   XTime now;XTime_GetTime(&now);if(now-dma_start>COUNTS_PER_SECOND){error(2);recover_dma();}
  }

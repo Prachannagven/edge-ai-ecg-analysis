@@ -8,7 +8,7 @@ create_project ecg_zedboard $out -part xc7z020clg484-1 -force
 set boards [get_board_parts -quiet *:zedboard:*]
 if {[llength $boards]==0} {error "Install the Digilent ZedBoard board files before building; no DDR/MIO assumptions are made."}
 set_property board_part [lindex $boards end] [current_project]
-add_files [list $root/rtl/cnn_config_pkg.sv $root/rtl/axis_fifo.sv $root/rtl/cnn_inference_core.sv $root/rtl/cnn_inference_ip.sv]
+add_files [list $root/rtl/cnn_config_pkg.sv $root/rtl/axis_fifo.sv $root/../qrs-complex/rtl/qrs_heart_rate.sv $root/rtl/cnn_inference_core.sv $root/rtl/cnn_inference_ip.sv]
 set_property top cnn_inference_ip [current_fileset]
 update_compile_order -fileset sources_1
 ipx::package_project -root_dir $root/build/ip_repo/cnn_inference -vendor ecg.local -library user -taxonomy /UserIP -import_files -set_current true
@@ -49,7 +49,7 @@ proc add_ip {name pattern} {
 }
 add_ip ps7 xilinx.com:ip:processing_system7:*
 apply_bd_automation -rule xilinx.com:bd_rule:processing_system7 -config {make_external "FIXED_IO, DDR" apply_board_preset "1" Master "Disable" Slave "Disable"} [get_bd_cells ps7]
-set_property -dict [list CONFIG.PCW_USE_M_AXI_GP0 {1} CONFIG.PCW_USE_S_AXI_HP0 {1} CONFIG.PCW_FPGA0_PERIPHERAL_FREQMHZ {100} CONFIG.PCW_USE_FABRIC_INTERRUPT {1} CONFIG.PCW_IRQ_F2P_INTR {1}] [get_bd_cells ps7]
+set_property -dict [list CONFIG.PCW_USE_M_AXI_GP0 {1} CONFIG.PCW_USE_S_AXI_HP0 {1} CONFIG.PCW_FPGA0_PERIPHERAL_FREQMHZ {50} CONFIG.PCW_USE_FABRIC_INTERRUPT {1} CONFIG.PCW_IRQ_F2P_INTR {1}] [get_bd_cells ps7]
 create_bd_cell -type ip -vlnv ecg.local:user:cnn_inference:1.0 cnn
 add_ip dma xilinx.com:ip:axi_dma:*
 set_property -dict [list CONFIG.c_include_sg {0} CONFIG.c_include_mm2s_dre {0} CONFIG.c_include_s2mm_dre {0} CONFIG.c_m_axis_mm2s_tdata_width {32} CONFIG.c_s_axis_s2mm_tdata_width {32} CONFIG.c_sg_length_width {23}] [get_bd_cells dma]

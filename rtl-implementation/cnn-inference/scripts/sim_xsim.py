@@ -13,6 +13,7 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     sources = [root / 'rtl' / name for name in
                ('cnn_config_pkg.sv', 'axis_fifo.sv', 'cnn_inference_core.sv', 'cnn_inference_ip.sv')]
+    sources.insert(2, root.parent / 'qrs-complex' / 'rtl' / 'qrs_heart_rate.sv')
     commands = [
         [str(args.bin / 'xvlog'), '-sv', *map(str, sources), str(root / 'tb/test_xsim.sv')],
         [str(args.bin / 'xelab'), 'test_xsim', '-s', 'qat_sim'],

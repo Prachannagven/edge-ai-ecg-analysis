@@ -3,7 +3,7 @@
 ## Decisions and release lifecycle
 
 Implementation lives in `rtl-implementation/cnn-inference/`. Target
-`xc7z020clg484-1`, Vivado/Vitis 2026.1, a 100 MHz PL clock, hand-written
+`xc7z020clg484-1`, Vivado/Vitis 2026.1, a 50 MHz PL clock, hand-written
 SystemVerilog, standalone ARM firmware and USB-UART recorded-ECG replay.
 ARM preprocessing comes first; acquisition/AFE hardware is outside this version.
 
@@ -111,8 +111,9 @@ Package a reusable IP with one clock/reset, AXI4-Lite (18-bit byte addresses),
 
 Input: exactly 2500 beats, II in bits15:0, I in31:16, TKEEP=15, TLAST on the
 last beat. START captures window metadata and reserves a free input bank.
-Output: 20 words/80 bytes, TLAST on word19: magic 0x52474345, window ID,
-sequence low/high, model ID, flags, cycles, binary logit, twelve type logits.
+Output: 21 words/84 bytes, TLAST on word20: magic 0x52474345, window ID,
+sequence low/high, model ID, flags, cycles, binary logit, twelve type logits,
+then HR. The last word has BPM in bits15:0 and HR-valid in bit16.
 Flags bit0 valid, bit1 binary positive, bit2 malformed frame. Stable data must
 be held under backpressure. Short/long/bad-TKEEP frames return invalid results;
 the unused symmetric INT16 code -32768 is rejected as out of contract.
@@ -121,7 +122,7 @@ jobs/results/FIFOs but preserves the loaded image; external reset invalidates it
 
 Use simple AXI DMA (no scatter/gather, DRE disabled), 32-bit streams and DDR
 through PS HP0. ARM control uses GP0. Buffers are cache-line aligned; flush
-input before MM2S and invalidate output after S2MM. Arm S2MM for 80 bytes before
+input before MM2S and invalidate output after S2MM. Arm S2MM for 84 bytes before
 START/MM2S for 10000 bytes. Initially poll with timeouts; interrupts remain
 available. Connect one 100 MHz FCLK domain and synchronized resets.
 
@@ -181,6 +182,15 @@ report any newly validation-selected threshold. These preserve a research
 baseline, not the original clinical >80% TPR/<5% FPR goal.
 
 ## Implementation status (2026-10-21)
+
+The QRS detector is now tapped onto accepted lead-II AXI input beats after
+window-local FIR/downsampling. The stream is 250 Hz. Sequence tracking drops
+the duplicated overlap between sliding windows, preserving continuous QRS/RR
+state across the unique samples and resetting it on a sequence discontinuity.
+HR is snapshotted per CNN input bank and attached to that result's 21st output
+word. The host result payload is consequently 84 bytes. Existing P&R reports
+and boot artifacts predate this QRS integration and must be regenerated before
+using the updated bitstream on the board.
 
 The initial source implementation is under `rtl-implementation/cnn-inference/`.
 Implemented: PTQ export with training-only calibration, integer oracle,

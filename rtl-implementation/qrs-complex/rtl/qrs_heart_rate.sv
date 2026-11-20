@@ -75,13 +75,16 @@ module qrs_heart_rate #(
             derivative_abs = -derivative;
         else
             derivative_abs = derivative;
-        derivative_abs_ext = derivative_abs;
+        derivative_abs_ext = {{(ENERGY_W-(SAMPLE_WIDTH+1)){1'b0}}, derivative_abs};
         derivative_energy = derivative_abs_ext * derivative_abs_ext;
 
         old_energy = energy_window[window_ptr];
-        integrated_next = integrated_energy + derivative_energy - old_energy;
-        if (window_count < WINDOW_SAMPLES)
-            integrated_next = integrated_energy + derivative_energy;
+        integrated_next = integrated_energy +
+            {{(INTEGRAL_W-ENERGY_W){1'b0}}, derivative_energy} -
+            {{(INTEGRAL_W-ENERGY_W){1'b0}}, old_energy};
+        if (window_count < WINDOW_COUNT_W'(WINDOW_SAMPLES))
+            integrated_next = integrated_energy +
+                {{(INTEGRAL_W-ENERGY_W){1'b0}}, derivative_energy};
 
         detection_threshold = noise_level + ((signal_level - noise_level) >> 2);
         if (signal_level <= noise_level)
@@ -129,11 +132,11 @@ module qrs_heart_rate #(
                 previous_sample <= sample_in;
                 energy_window[window_ptr] <= derivative_energy;
                 integrated_energy <= integrated_next;
-                if (window_ptr == WINDOW_SAMPLES - 1)
+                if (window_ptr == WINDOW_PTR_W'(WINDOW_SAMPLES - 1))
                     window_ptr <= '0;
                 else
                     window_ptr <= window_ptr + 1'b1;
-                if (window_count < WINDOW_SAMPLES)
+                if (window_count < WINDOW_COUNT_W'(WINDOW_SAMPLES))
                     window_count <= window_count + 1'b1;
 
                 if (refractory_count != 0)
@@ -199,9 +202,9 @@ module qrs_heart_rate #(
                 if (divider_step == 31) begin
                     divider_busy <= 1'b0;
                     if (quotient_next > MAX_BPM)
-                        heart_rate_bpm <= MAX_BPM;
+                        heart_rate_bpm <= 16'(MAX_BPM);
                     else if (quotient_next < MIN_BPM)
-                        heart_rate_bpm <= MIN_BPM;
+                        heart_rate_bpm <= 16'(MIN_BPM);
                     else
                         heart_rate_bpm <= quotient_next[15:0];
                     heart_rate_valid <= 1'b1;

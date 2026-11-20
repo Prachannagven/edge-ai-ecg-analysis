@@ -24,6 +24,10 @@ module cnn_inference_ip(
     logic [31:0] w_data;
     logic [3:0] w_strb;
     logic model_valid,loading,soft_reset,job_pulse,weight_we,param_we;
+    logic [15:0] window_heart_rate_bpm;
+    logic window_heart_rate_valid;
+    wire qrs_hr_valid;
+    wire [15:0] qrs_hr_bpm;
     logic [12:0] cfg_addr;
     logic [31:0] cfg_data,expected_crc,crc_state,load_words,errors,irq_enable;
     logic [31:0] job_id,seq_lo,seq_hi,active_model;
@@ -36,11 +40,65 @@ module cnn_inference_ip(
     wire [3:0] fifo_keep;
     wire fifo_last,fifo_valid,fifo_ready,fifo_in_ready;
     wire core_resetn=aresetn&&!soft_reset;
+    logic [11:0] frame_sample_index;
+    logic [63:0] qrs_window_end_sequence,last_window_end_sequence,last_qrs_sample_sequence;
+    logic have_window_end_sequence,have_qrs_sample_sequence;
+    wire axis_input_fire=s_axis_tvalid&&s_axis_tready;
+    wire [63:0] current_qrs_sample_sequence=qrs_window_end_sequence-
+        (64'd4999-({52'd0,frame_sample_index}<<1));
+    wire qrs_frame_gap=job_pulse&&have_window_end_sequence&&
+        ({seq_hi,seq_lo}!=last_window_end_sequence+64'd500);
+    wire qrs_sample_new=axis_input_fire&&
+        (!have_qrs_sample_sequence||current_qrs_sample_sequence>last_qrs_sample_sequence);
+    wire qrs_sample_gap=qrs_sample_new&&have_qrs_sample_sequence&&
+        (current_qrs_sample_sequence!=last_qrs_sample_sequence+64'd2);
+    wire qrs_sample_fire=qrs_sample_new&&!qrs_sample_gap&&!qrs_frame_gap;
     assign s_axi_awready=!aw_hold&&!s_axi_bvalid;
     assign s_axi_wready=!w_hold&&!s_axi_bvalid;
     assign s_axi_arready=!s_axi_rvalid;
     assign s_axis_tready=ingress_open&&fifo_in_ready;
     assign irq=(irq_enable[0]&&result_present)||(irq_enable[1]&&(errors!=0));
+    // The firmware applies a 127-tap FIR and downsamples 500 Hz raw samples
+    // by two. Packed AXI beats therefore represent 250 Hz; low16 is lead II.
+    qrs_heart_rate #(.SAMPLE_RATE_HZ(250)) qrs(
+        .clk(aclk),.rst(!core_resetn||qrs_frame_gap||qrs_sample_gap),
+        .sample_valid(qrs_sample_fire),
+        .sample_in($signed(s_axis_tdata[15:0])),
+        .qrs_valid(),.qrs_sample_interval(),
+        .heart_rate_valid(qrs_hr_valid),.heart_rate_bpm(qrs_hr_bpm)
+    );
+    always_ff @(posedge aclk) begin
+        if(!aresetn) begin
+            window_heart_rate_bpm<=0;
+            window_heart_rate_valid<=0;
+            frame_sample_index<=0;
+            qrs_window_end_sequence<=0;
+            last_window_end_sequence<=0;
+            last_qrs_sample_sequence<=0;
+            have_window_end_sequence<=0;
+            have_qrs_sample_sequence<=0;
+        end else begin
+            if(job_pulse) begin
+                frame_sample_index<=0;
+                qrs_window_end_sequence<={seq_hi,seq_lo};
+                last_window_end_sequence<={seq_hi,seq_lo};
+                have_window_end_sequence<=1;
+            end
+            if(axis_input_fire) frame_sample_index<=frame_sample_index+1'b1;
+            if(qrs_frame_gap) have_qrs_sample_sequence<=0;
+            if(qrs_sample_new) begin
+                last_qrs_sample_sequence<=current_qrs_sample_sequence;
+                have_qrs_sample_sequence<=1;
+            end
+            if(qrs_frame_gap||qrs_sample_gap) begin
+                window_heart_rate_bpm<=0;
+                window_heart_rate_valid<=0;
+            end else if(qrs_hr_valid) begin
+                window_heart_rate_bpm<=qrs_hr_bpm;
+                window_heart_rate_valid<=1;
+            end
+        end
+    end
     axis_fifo ingress(.clk(aclk),.resetn(core_resetn),
         .s_data(s_axis_tdata),.s_keep(s_axis_tkeep),.s_last(s_axis_tlast),
         .s_valid(s_axis_tvalid&&ingress_open),.s_ready(fifo_in_ready),
@@ -49,6 +107,7 @@ module cnn_inference_ip(
         .model_id(active_model),.threshold(threshold),.weight_we(weight_we),.param_we(param_we),
         .cfg_addr(cfg_addr),.cfg_data(cfg_data),.job_valid(job_pulse),.job_ready(core_ready),
         .job_id(job_id),.job_sequence({seq_hi,seq_lo}),
+        .s_heart_rate_bpm(window_heart_rate_bpm),.s_heart_rate_valid(window_heart_rate_valid),
         .s_data(fifo_data),.s_keep(fifo_keep),.s_last(fifo_last),.s_valid(fifo_valid),.s_ready(fifo_ready),.receiving(receiving),
         .m_data(m_axis_tdata),.m_keep(m_axis_tkeep),.m_last(m_axis_tlast),.m_valid(m_axis_tvalid),.m_ready(m_axis_tready),
         .busy(core_busy),.result_present(result_present),.frame_error(core_error),.total_results(total_results),.last_cycles(last_cycles)

@@ -23,17 +23,18 @@ This project does not decide whether a person should go to hospital.
 - Native Verilator regression also covers framing, backpressure, model CRC,
   reset, multiple windows, full result-queue wrap/order and compatible model
   replacement; see `tb/regression.cpp` for the executable cases.
-- The optimized RTL inference takes 2,832,351 cycles per ten-second window in
-  simulation (28.324 ms at the 100 MHz PL clock, excluding capture, ARM
+- The optimized CNN RTL inference takes 2,832,351 cycles per ten-second window in
+  simulation (56.647 ms at the 50 MHz PL clock, excluding capture, ARM
   preprocessing, DMA setup and UART transfer). This is modeled latency, not a
   physical board measurement.
-- ZedBoard synthesis, place/route and timing checks completed. Final reports
-  are in `../../docs/rtl-model-docs/pnr-reports/`: WNS +0.014 ns, WHS +0.024 ns,
-  zero setup/hold violations, 8,378 LUTs, 10,762 FFs, 54 BRAMs and 16 DSPs.
-  Vectorless power estimate is 1.830 W at medium confidence; no power budget
-  was configured.
+- ZedBoard synthesis, place/route, timing checks and bitstream generation
+  completed for the combined CNN + QRS design at 50 MHz. Final reports are in
+  `../../docs/rtl-model-docs/pnr-reports/`: WNS +0.445 ns, WHS +0.024 ns,
+  zero setup/hold violations, 10,086 LUTs, 12,588 FFs, 54 BRAMs and 18 DSPs.
+  Vectorless power estimate is 1.771 W at medium confidence; no power budget
+  was configured. The 100 MHz attempt failed setup timing and is not used.
 - Vitis 2026.1 built the standalone Cortex-A9 app and FSBL, and Bootgen
-  created an SD-card `BOOT.BIN`. No physical board has been programmed or
+  created an SD-card `BOOT.BIN` for the combined CNN + QRS image. No physical board has been programmed or
   tested yet, so UART, DMA, cache behavior and on-board inference remain
   bring-up checks.
 
@@ -207,10 +208,22 @@ continuously filtered stream cropped at arbitrary boundaries. C preprocessing
 parity is tested on the host, not yet on Cortex-A9.
 
 CNN input is 2500 AXIS beats with II low16/I high16 and TLAST on the last beat.
-CNN output is 20 words: magic, job ID, sequence low/high, model ID, flags,
-cycles, binary Q16.16 logit and twelve condition Q16.16 logits. Full register
-map and numerical layout are in the implementation plan. START is required
-before every input frame. Weights remain in PL BRAM across windows.
+The QRS detector taps accepted low16 lead-II samples at 250 Hz. Since input
+windows overlap, sequence tracking skips repeated samples and carries QRS/RR
+state over the unique samples; a sequence discontinuity resets that state.
+Heart rate is snapshotted per input bank, so every result carries the estimate
+associated with its input window. The 21-word/84-byte AXIS/UART result is:
+magic, job ID,
+sequence low/high, model ID, flags, cycles, binary Q16.16 logit, twelve
+condition Q16.16 logits, and a final heart-rate word. In that last word,
+bits15:0 are integer BPM and bit16 indicates a valid estimate; zero/clear means
+unavailable. TLAST is on word20. Full register map and numerical layout are in
+the implementation plan. START is required before every input frame. Weights
+remain in PL BRAM across windows.
+
+The combined QRS/CNN path is a research prototype. The CNN input FIR is not
+currently a separately validated QRS bandpass, and heart-rate output must be
+checked against annotated ECG before interpreting it clinically.
 
 ## Later QAT release
 

@@ -2,7 +2,7 @@ ROOT := ../..
 PYTHON ?= $(abspath $(ROOT)/training/.venv/bin/python)
 VIVADO ?= bash scripts/vivado2026.sh
 SIM_PYTHON ?= $(abspath build/sim-venv/bin/python)
-RTL := rtl/cnn_config_pkg.sv rtl/axis_fifo.sv rtl/cnn_inference_core.sv rtl/cnn_inference_ip.sv
+RTL := rtl/cnn_config_pkg.sv rtl/axis_fifo.sv ../qrs-complex/rtl/qrs_heart_rate.sv rtl/cnn_inference_core.sv rtl/cnn_inference_ip.sv
 .PHONY: export lint sim test synth board board-resume reports-zedboard clean firmware-data firmware board-package cocotb evaluate numeric
 numeric: build/numeric/Vnumeric_unit
 	$<

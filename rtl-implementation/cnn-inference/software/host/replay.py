@@ -41,11 +41,14 @@ def main():
 def print_result(result):
     kind,seq,id,payload=result
     if kind!=RESULT:print(json.dumps(dict(kind=kind,sequence=seq,id=id,data=payload.hex())),flush=True);return
-    if len(payload)!=80:raise ValueError('bad result length')
-    w=struct.unpack('<20I',payload);logits=struct.unpack('<13i',payload[28:])
+    if len(payload)!=84:raise ValueError('bad result length')
+    w=struct.unpack('<21I',payload);logits=struct.unpack('<13i',payload[28:80])
     if w[0]!=0x52474345:raise ValueError('invalid result magic')
     scores=[1/(1+math.exp(-max(-80,min(80,v/65536)))) for v in logits]
+    hr_valid=bool(w[20]&(1<<16))
     print(json.dumps(dict(sequence=seq,window_id=w[1],model_id=hex(w[4]),valid=bool(w[5]&1),
           positive=bool(w[5]&2),cycles=w[6],flags=w[5],binary_score=scores[0] if w[5]&1 else None,
-          condition_scores=scores[1:] if w[5]&1 else None)),flush=True)
+          condition_scores=scores[1:] if w[5]&1 else None,
+          heart_rate_bpm=(w[20]&0xffff) if hr_valid else None,
+          heart_rate_valid=hr_valid)),flush=True)
 if __name__=='__main__':main()

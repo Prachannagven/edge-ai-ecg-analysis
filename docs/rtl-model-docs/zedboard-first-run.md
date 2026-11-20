@@ -15,6 +15,10 @@ The ZedBoard target is `xc7z020clg484-1`, built with Vivado/Vitis 2026.1.
 The application includes the generated quantized model image. At boot it loads
 that image into the CNN's AXI-Lite weight/parameter memories, validates CRC and
 model ID, and waits for host commands. Weights stay in PL BRAM during inference.
+Each CNN result also carries HR in its 21st 32-bit word: bits15:0 are BPM and
+bit16 marks the estimate valid. The estimate uses the unique lead-II samples in
+the rolling stream, with overlapping portions of successive ten-second windows
+counted only once. The host replay reports the HR field with each result.
 
 ## SD-card boot
 
@@ -83,9 +87,11 @@ used for medical or hospital decisions.
 
 ## What is not yet established
 
-The image and firmware compile; the bitstream passes routed timing/DRC and the
-RTL is bit-exact against the integer software model. No physical ZedBoard has
-yet run the app. The first session must still verify SD/JTAG boot, USB-UART
+The existing image and firmware compile and the CNN RTL is bit-exact against
+the integer software model, but those generated artifacts and P&R reports
+predate the QRS integration. Regenerate the image, firmware, and routed reports
+before programming the board. No physical ZedBoard has yet run the combined
+design. The first session must still verify SD/JTAG boot, USB-UART
 enumeration, model-load status, DMA/cache behavior, exact board logits, real
 latency and sustained one-second-hop behavior. The board regression is not a
 clinical performance or patient-safety evaluation.

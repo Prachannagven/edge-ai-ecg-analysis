@@ -54,13 +54,13 @@ void send(const std::vector<uint32_t>& x,bool gaps=true,bool last=true,int keep=
 }
 std::vector<uint32_t> receive(){
  for(int n=0;!d.m_axis_tvalid;n++){require(n<5000000,"inference timeout");tick();}
- auto held=d.m_axis_tdata;for(int n=0;n<19;n++){tick();require(d.m_axis_tvalid&&d.m_axis_tdata==held,"backpressure instability");}
+ auto held=d.m_axis_tdata;for(int n=0;n<20;n++){tick();require(d.m_axis_tvalid&&d.m_axis_tdata==held,"backpressure instability");}
  std::vector<uint32_t> r;d.m_axis_tready=1;
- for(int n=0;n<1000&&r.size()<20;n++){
-  if(d.m_axis_tvalid&&d.m_axis_tready){require(d.m_axis_tkeep==15,"output keep");require(bool(d.m_axis_tlast)==(r.size()==19),"output last");r.push_back(d.m_axis_tdata);}
+ for(int n=0;n<1000&&r.size()<21;n++){
+  if(d.m_axis_tvalid&&d.m_axis_tready){require(d.m_axis_tkeep==15,"output keep");require(bool(d.m_axis_tlast)==(r.size()==20),"output last");r.push_back(d.m_axis_tdata);}
   tick();d.m_axis_tready=(n%7)!=0; // deterministic sink stalls
  }
- d.m_axis_tready=0;require(r.size()==20,"short result");return r;
+ d.m_axis_tready=0;require(r.size()==21,"short result");return r;
 }
 int main(int argc,char**argv){try{
  require(argc==2,"usage: regression fixture_directory");std::string path=argv[1];
@@ -79,8 +79,12 @@ int main(int argc,char**argv){try{
   write(0x20,100+n);write(0x24,5000+n*500);write(0,1,n);send(x);auto r=receive();
   require(r[0]==0x52474345&&r[1]==uint32_t(100+n),"result identity");require(r[5]&1,"valid missing");
   for(size_t j=0;j<13;j++)if(r[j+7]!=expected[j]){std::cerr<<"fixture "<<n<<" logit "<<j<<": "<<int32_t(r[j+7])<<" != "<<int32_t(expected[j])<<"\n";throw std::runtime_error("integer mismatch");}
+  require((r[20]&0xfffe0000u)==0,"heart-rate reserved bits");
+  if(r[20]&(1u<<16))require((r[20]&0xffffu)>=30&&(r[20]&0xffffu)<=240,"heart-rate range");
   require(write_index==expected_writes.size(),"missing tensor writes");monitor=false;
-  std::cout<<"PASS fixture "<<n<<" 13 exact logits and "<<write_index<<" exact tensor writes; inference cycles="<<r[6]<<"\n";
+  std::cout<<"PASS fixture "<<n<<" 13 exact logits and "<<write_index<<" exact tensor writes; HR=";
+  if(r[20]&(1u<<16))std::cout<<(r[20]&0xffffu)<<" BPM";else std::cout<<"not available";
+  std::cout<<"; inference cycles="<<r[6]<<"\n";
  }
  write(0,1);send({0,0,0});auto bad=receive();require(bad[5]==4,"malformed frame not rejected");
  write(0,1);send(std::vector<uint32_t>(2501,0));require(receive()[5]==4,"long frame not rejected");
