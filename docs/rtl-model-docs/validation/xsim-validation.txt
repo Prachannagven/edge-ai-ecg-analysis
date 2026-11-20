@@ -1,0 +1,16 @@
+
+****** xsim v2026.1 (64-bit)
+  **** SW Build 6511674 on Tue Jun 16 11:01:26 MDT 2026
+  **** IP Build 6504888 on Tue Jun 09 09:05:25 MDT 2026
+  **** SharedData Build 6501428 on Mon Jun 08 17:34:18 MDT 2026
+  **** Start of session at: Mon Nov 16 02:11:33 2026
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+    ** Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
+
+source xsim.dir/qat_sim/xsim_script.tcl
+# xsim {qat_sim} -testplusarg FIXTURES=/home/pranav/Documents/4-2-notes/fpga-lab/fpga-project/golden -autoloadwcfg -runall
+ERROR: unexpected exception when evaluating tcl command
+    while executing
+"xsim {qat_sim} -testplusarg FIXTURES=/home/pranav/Documents/4-2-notes/fpga-lab/fpga-project/golden -autoloadwcfg -runall"
+    (file "xsim.dir/qat_sim/xsim_script.tcl" line 1)
+INFO: [Common 17-206] Exiting xsim at Mon Nov 16 02:11:35 2026...

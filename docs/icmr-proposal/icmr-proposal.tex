@@ -47,16 +47,16 @@ Single-lead electrocardiography, arrhythmia classification, field-programmable g
 
 \section*{4. Abbreviations}
 \begin{tabularx}{\linewidth}{@{}lX@{}}
-ECG & Electrocardiogram\\
-FPGA & Field-programmable gate array\\
-CNN & Convolutional neural network\\
-FPR & False-positive rate\\
-TPR & True-positive rate (sensitivity)\\
-AP & Average precision\\
-AUROC & Area under the receiver operating characteristic curve\\
-RTL & Register-transfer level\\
-HLS & High-level synthesis\\
-CDSCO & Central Drugs Standard Control Organisation\\
+	ECG   & Electrocardiogram                                      \\
+	FPGA  & Field-programmable gate array                          \\
+	CNN   & Convolutional neural network                           \\
+	FPR   & False-positive rate                                    \\
+	TPR   & True-positive rate (sensitivity)                       \\
+	AP    & Average precision                                      \\
+	AUROC & Area under the receiver operating characteristic curve \\
+	RTL   & Register-transfer level                                \\
+	HLS   & High-level synthesis                                   \\
+	CDSCO & Central Drugs Standard Control Organisation            \\
 \end{tabularx}
 Abbreviations are expanded on first substantive use below. Dataset label codes are defined in Section 10.
 
@@ -83,10 +83,10 @@ The work addresses insufficient sensitivity at low false-positive rates, uncerta
 
 \section*{8. Study objectives}
 \begin{enumerate}
-\item Develop a compact Lead-II classifier and quantify sensitivity under predefined false-positive constraints using patient-separated development data.
-\item Implement continuous FPGA inference with verified integer equivalence, coherent overlapping windows and explicit acquisition-integrity reporting.
-\item Evaluate frozen models on independent data and supervised recordings against blinded clinical adjudication.
-\item Measure latency, power, resources and prototype cost to determine feasibility for subsequent clinical product development.
+	\item Develop a compact Lead-II classifier and quantify sensitivity under predefined false-positive constraints using patient-separated development data.
+	\item Implement continuous FPGA inference with verified integer equivalence, coherent overlapping windows and explicit acquisition-integrity reporting.
+	\item Evaluate frozen models on independent data and supervised recordings against blinded clinical adjudication.
+	\item Measure latency, power, resources and prototype cost to determine feasibility for subsequent clinical product development.
 \end{enumerate}
 
 \section*{9. Significance of the project}
@@ -142,113 +142,98 @@ Obtain institutional ethics committee approval and written informed consent befo
 
 \section*{11. Implementation strategy: Gantt chart}
 \begin{center}
-\small
-\begin{tabularx}{\linewidth}{@{}Xcccc@{}}
-\toprule
-Activity & M1--6 & M7--12 & M13--18 & M19--24\\
-\midrule
-Novelty, endpoints, protocol, data agreements & $\bullet$ & & &\\
-Model development and threshold calibration & $\bullet$ & $\bullet$ & &\\
-Integer reference and numerical verification & $\bullet$ & $\bullet$ & &\\
-FPGA integration and continuous replay & & $\bullet$ & $\bullet$ &\\
-Acquisition safety and approvals & $\bullet$ & $\bullet$ & $\bullet$ &\\
-Independent dataset evaluation & & & $\bullet$ &\\
-Approved feasibility recruitment & & & $\bullet$ & $\bullet$\\
-Analysis, cost and transfer dossier & & & & $\bullet$\\
-\bottomrule
-\end{tabularx}
+	\small
+	\begin{tabularx}{\linewidth}{@{}Xcccc@{}}
+		\toprule
+		Activity                                      & M1--6     & M7--12    & M13--18   & M19--24   \\
+		\midrule
+		Novelty, endpoints, protocol, data agreements & $\bullet$ &           &           &           \\
+		Model development and threshold calibration   & $\bullet$ & $\bullet$ &           &           \\
+		Integer reference and numerical verification  & $\bullet$ & $\bullet$ &           &           \\
+		FPGA integration and continuous replay        &           & $\bullet$ & $\bullet$ &           \\
+		Acquisition safety and approvals              & $\bullet$ & $\bullet$ & $\bullet$ &           \\
+		Independent dataset evaluation                &           &           & $\bullet$ &           \\
+		Approved feasibility recruitment              &           &           & $\bullet$ & $\bullet$ \\
+		Analysis, cost and transfer dossier           &           &           &           & $\bullet$ \\
+		\bottomrule
+	\end{tabularx}
 \end{center}
 \textbf{Decision gates:} Month 3---novelty and intended-use review; month 9---development performance and arithmetic freeze; month 15---bench parity and safe acquisition; month 18---independent dataset report; month 24---feasibility and transfer recommendation. Recruitment begins only after the required approvals and hardware safety gate. If the novelty review fails, reassess suitability for this call before submission or award progression.
 
 \section*{12. Expected outcomes and deliverables}
 \begin{enumerate}
-\item A versioned dataset manifest, explicit target definitions, patient-separated development report and a documented sensitivity--FPR trade-off.
-\item A frozen compact model, calibration metadata, fixed-point arithmetic specification, reproducible export bundle and integer golden vectors.
-\item An FPGA proof of concept demonstrating uninterrupted capture, coherent ten-second histories, one-second update scheduling and explicit invalid-input status.
-\item Measured resource utilisation, timing, total power, latency, acquisition integrity and prototype bill of materials, compared with a matched software baseline.
-\item Independent dataset results and, subject to approvals and preceding gates, an observational feasibility report with participant-level uncertainty and condition-wise limitations.
-\item A novelty assessment, risk register, regulatory gap assessment and evidence-based recommendation on further development.
+	\item A versioned dataset manifest, explicit target definitions, patient-separated development report and a documented sensitivity--FPR trade-off.
+	\item A frozen compact model, calibration metadata, fixed-point arithmetic specification, reproducible export bundle and integer golden vectors.
+	\item An FPGA proof of concept demonstrating uninterrupted capture, coherent ten-second histories, one-second update scheduling and explicit invalid-input status.
+	\item Measured resource utilisation, timing, total power, latency, acquisition integrity and prototype bill of materials, compared with a matched software baseline.
+	\item Independent dataset results and, subject to approvals and preceding gates, an observational feasibility report with participant-level uncertainty and condition-wise limitations.
+	\item A novelty assessment, risk register, regulatory gap assessment and evidence-based recommendation on further development.
 \end{enumerate}
 Success could support subsequent development of affordable offline rhythm-assessment tools for supervised care. The study will establish technical and clinical feasibility, including negative findings. Reduction in morbidity, mortality or service costs would require later outcome studies.
 
 \section*{13. Future plans for technology development/transfer}
 If feasibility gates pass, refine electrode ergonomics, robustness and manufacturability; expand independent multicentre evaluation; and establish the quality, safety and software documentation required for the intended device. Examine longer monitoring and revised label sets as separately validated versions. Transfer the verified design, model provenance, manufacturing specifications and risk documentation through an agreed licensing route. If single-lead performance remains inadequate, investigate an additional lead or longer observation before enlarging the network. Commercialisation depends on regulatory permissions and demonstrated clinical utility.
 
-\section*{14. Conflict of interest declaration}
-\pending{Investigators must declare financial, commercial, advisory and intellectual-property interests, or affirm that none exist. The repository cannot establish this declaration.}
-
-\section*{15. Intellectual property status}
-\pending{Confirm ownership, inventorship, disclosures, patent filings and licensing obligations. No patent evidence was located; complete prior-art and freedom-to-operate reviews before protection or transfer.}
-
-\section*{16. Additional supplementary information}
-The following technical tables may be exported as an anonymised supplementary PDF within the call's 5 MB limit. They form part of this draft and do not claim an existing attachment.
-
 \heading{Figure 1. Proposed system flow}
 \begin{center}
-\fbox{\parbox{0.92\linewidth}{\centering
-Lead-II electrodes and protected acquisition front end\\
-$\downarrow$\\
-Sample framing, antialiasing and integrity checks\\
-$\downarrow$\\
-250 Hz circular history $\rightarrow$ coherent 2,500-sample snapshot\\
-$\downarrow$\\
-Window centring, fixed training scale and clipping\\
-$\downarrow$\\
-Integer CNN $\rightarrow$ temporal mean/max pooling $\rightarrow$ shared dense layer\\
-$\downarrow$\\
-Twelve condition scores and one aggregate score\\
-$\downarrow$\\
-Calibration, timestamp, model identity and validity status
-}}
+	\fbox{\parbox{0.92\linewidth}{\centering
+			Lead-II electrodes and protected acquisition front end\\
+			$\downarrow$\\
+			Sample framing, antialiasing and integrity checks\\
+			$\downarrow$\\
+			250 Hz circular history $\rightarrow$ coherent 2,500-sample snapshot\\
+			$\downarrow$\\
+			Window centring, fixed training scale and clipping\\
+			$\downarrow$\\
+			Integer CNN $\rightarrow$ temporal mean/max pooling $\rightarrow$ shared dense layer\\
+			$\downarrow$\\
+			Twelve condition scores and one aggregate score\\
+			$\downarrow$\\
+			Calibration, timestamp, model identity and validity status
+		}}
 \end{center}
 Input capture continues during inference. The output is invalid during warm-up or following an integrity failure. Optional QRS analysis is a parallel diagnostic branch.
 
 \heading{Table 1. Implemented development topology and proposed deployment}
 \begin{tabularx}{\linewidth}{@{}lX@{}}
-\toprule
-Component & Specification\\
-\midrule
-Input & One Lead-II channel; ten seconds; 2,500 samples at 250 Hz\\
-Convolution channels & $1\rightarrow16\rightarrow24\rightarrow32\rightarrow48\rightarrow64$\\
-Kernel lengths & 9, 7, 5, 5, 3; stride 2; symmetric padding\\
-Pooling & Trial 1: temporal mean; Trials 2/3: mean concatenated with maximum\\
-Shared layer & 32 units; rectified linear activation; dropout during training only\\
-Outputs & Twelve independent finding logits and one aggregate logit\\
-Numerical target & Eight-bit weights/activations; 32-bit accumulators; verify bounds\\
-Analytical compute & Approximately five million convolution/dense multiply--accumulates per window\\
-Hardware target & Select using measured synthesis, power, latency and cost evidence\\
-\bottomrule
+	\toprule
+	Component            & Specification                                                                 \\
+	\midrule
+	Input                & One Lead-II channel; ten seconds; 2,500 samples at 250 Hz                     \\
+	Convolution channels & $1\rightarrow16\rightarrow24\rightarrow32\rightarrow48\rightarrow64$          \\
+	Kernel lengths       & 9, 7, 5, 5, 3; stride 2; symmetric padding                                    \\
+	Pooling              & Trial 1: temporal mean; Trials 2/3: mean concatenated with maximum            \\
+	Shared layer         & 32 units; rectified linear activation; dropout during training only           \\
+	Outputs              & Twelve independent finding logits and one aggregate logit                     \\
+	Numerical target     & Eight-bit weights/activations; 32-bit accumulators; verify bounds             \\
+	Analytical compute   & Approximately five million convolution/dense multiply--accumulates per window \\
+	Hardware target      & Select using measured synthesis, power, latency and cost evidence             \\
+	\bottomrule
 \end{tabularx}
 Parameter counts and all memory budgets must be regenerated from the selected exported topology. Trial 1's saved run reports 26,445 trainable parameters; mean/max pooling changes that count.
 
 \heading{Table 2. Preliminary evidence and interpretation}
 \small
 \begin{tabularx}{\linewidth}{@{}lXX@{}}
-\toprule
-Artifact & Observed result & Interpretation\\
-\midrule
-Trial 1 final test report & Sensitivity 70.44\%; specificity 82.23\%; type macro AP 0.3233 & Software feasibility; selected by validation type macro AP\\
-Trial 2 final metrics & Validation sensitivity 60.36\% at FPR 4.83\%; frozen-threshold test sensitivity 58.73\%, FPR 4.60\% & Configured acceptance failed; test fold already exposed\\
-Trial 3 interim trade-offs & At epoch 15: validation sensitivity 80.28\% at FPR 16.65\% & Interim snapshot, not final or independently validated\\
-RTL source directories & Placeholder text files & No implemented hardware evidence\\
-\bottomrule
+	\toprule
+	Artifact                   & Observed result                                                                                     & Interpretation                                             \\
+	\midrule
+	Trial 1 final test report  & Sensitivity 70.44\%; specificity 82.23\%; type macro AP 0.3233                                      & Software feasibility; selected by validation type macro AP \\
+	Trial 2 final metrics      & Validation sensitivity 60.36\% at FPR 4.83\%; frozen-threshold test sensitivity 58.73\%, FPR 4.60\% & Configured acceptance failed; test fold already exposed    \\
+	Trial 3 interim trade-offs & At epoch 15: validation sensitivity 80.28\% at FPR 16.65\%                                          & Interim snapshot, not final or independently validated     \\
+	RTL source directories     & Placeholder text files                                                                              & No implemented hardware evidence                           \\
+	\bottomrule
 \end{tabularx}
 \normalsize
 The Trial 3 snapshot was read during drafting and may change while training continues. Its threshold is selected on validation data and does not establish generalisation. Trial 2 test values above use the frozen validation threshold, rather than a threshold recomputed on test data.
 
-\section*{17. Institutional support, facilities and manpower}
-Implementation requires coordinated clinical, engineering and data-management functions. Proposed responsibilities are: clinical collaborators define endpoints, oversee recruitment and adjudicate reference ECGs; machine-learning personnel maintain data provenance, preprocessing, training and frozen analysis; FPGA personnel implement acquisition control, arithmetic, simulation and bench measurements; a statistician finalises sample-size assumptions and participant-level analysis; and a study coordinator manages consent, coded records and quality checks.
-
-Required facilities include a GPU-capable training workstation, FPGA development and synthesis tools, simulation infrastructure, ECG acquisition and reference equipment, an ECG simulator or safe replay source, power and timing instrumentation, electrical-safety assessment access and secure study-data storage. The repository evidences software development and saved training runs. It does not establish institutional ownership, guaranteed equipment access, clinical agreements or approved staffing.
-
-\pending{Confirm available facilities, sanctioned effort, clinical collaboration, reference-reader availability, data-management responsibilities and letters of support. Include at least one co-investigator from the principal investigator's institution as required by the call. Keep names and identifying institutional details in Part B and portal fields.}
 
 \begin{thebibliography}{9}
-\bibitem{call} Indian Council of Medical Research. \emph{First in the World Challenge Grants (2026): Call and Format for Proposal}. Supplied reference document, Part A, pp. 4--5.
-\bibitem{ptbxl} Wagner P, Strodthoff N, Bousseljot RD, Samek W, Schaeffter T. \emph{PTB-XL, a large publicly available electrocardiography dataset}. Version 1.0.3. PhysioNet; 2022. \url{https://doi.org/10.13026/kfzx-aw45}.
-\bibitem{greco} Greco L, Moscato F, Ritrovato P, Vento M. Fast and low cost FPGA-based architecture for arrhythmia detection with CNN. \emph{Internet of Things}. 2025;33:101705. \url{https://doi.org/10.1016/j.iot.2025.101705}.
-\bibitem{malathi} Malathi L. Efficient FPGA Accelerator for ECG Signal Classification Using dCViTrN and Optimized Booth Multiplier. \emph{Transactions on Emerging Telecommunications Technologies}. 2026;37:e70410. \url{https://doi.org/10.1002/ett.70410}.
-\bibitem{cdsco} Central Drugs Standard Control Organisation. \emph{Medical Devices Rules, 2017, and medical-device regulatory information}. Consult the current rules, amendments and applicable guidance before investigation. \url{https://cdsco.gov.in/opencms/opencms/en/Acts-and-rules/Medical-Devices-Rules/}.
+	\bibitem{call} Indian Council of Medical Research. \emph{First in the World Challenge Grants (2026): Call and Format for Proposal}. Supplied reference document, Part A, pp. 4--5.
+	\bibitem{ptbxl} Wagner P, Strodthoff N, Bousseljot RD, Samek W, Schaeffter T. \emph{PTB-XL, a large publicly available electrocardiography dataset}. Version 1.0.3. PhysioNet; 2022. \url{https://doi.org/10.13026/kfzx-aw45}.
+	\bibitem{greco} Greco L, Moscato F, Ritrovato P, Vento M. Fast and low cost FPGA-based architecture for arrhythmia detection with CNN. \emph{Internet of Things}. 2025;33:101705. \url{https://doi.org/10.1016/j.iot.2025.101705}.
+	\bibitem{malathi} Malathi L. Efficient FPGA Accelerator for ECG Signal Classification Using dCViTrN and Optimized Booth Multiplier. \emph{Transactions on Emerging Telecommunications Technologies}. 2026;37:e70410. \url{https://doi.org/10.1002/ett.70410}.
+	\bibitem{cdsco} Central Drugs Standard Control Organisation. \emph{Medical Devices Rules, 2017, and medical-device regulatory information}. Consult the current rules, amendments and applicable guidance before investigation. \url{https://cdsco.gov.in/opencms/opencms/en/Acts-and-rules/Medical-Devices-Rules/}.
 \end{thebibliography}
 
 % Draft provenance (not identifying material for Part A): project README.md;

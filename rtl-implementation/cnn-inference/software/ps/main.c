@@ -6,7 +6,7 @@
 #include "xaxidma.h"
 #include "xuartps.h"
 #include "xscugic.h"
-#include "xtime_l.h"
+#include "xiltimer.h"
 #include "protocol.h"
 #include "preprocess.h"
 #include "model_data.h"
@@ -60,7 +60,7 @@ static void uart_isr(void *unused){
 static int init_uart(void){
 #ifdef SDT
  XUartPs_Config *uc=XUartPs_LookupConfig(UART);
- XScuGic_Config *gc=XScuGic_LookupConfig(0xf8f00100u);
+ XScuGic_Config *gc=XScuGic_LookupConfig(XPAR_XSCUGIC_0_BASEADDR);
 #else
  XUartPs_Config *uc=XUartPs_LookupConfig(XPAR_XUARTPS_0_DEVICE_ID);
  XScuGic_Config *gc=XScuGic_LookupConfig(XPAR_SCUGIC_SINGLE_DEVICE_ID);
@@ -122,7 +122,8 @@ static void sample(double ii,double i,uint64_t seq){
  history[history_pos][0]=ii;history[history_pos][1]=i;history_pos=(history_pos+1)%5000;
  if(history_count<5000){history_count++;if(history_count<5000)return;hop=500;}
  else hop++;
- if(hop<500)return;hop=0;
+ if(hop<500)return;
+ hop=0;
  if(inflight){missed_hops++;return;}
  for(unsigned j=0;j<5000;j++)memcpy(snapshot[j],history[(history_pos+j)%5000],16);
  if(ecg_preprocess(snapshot,tx_window)){invalid_windows++;return;}

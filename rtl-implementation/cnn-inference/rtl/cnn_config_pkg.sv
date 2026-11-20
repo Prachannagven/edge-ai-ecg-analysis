@@ -16,6 +16,22 @@ package cnn_config_pkg;
         case(l) 0:len_out=1250; 1:len_out=625; 2:len_out=313;
             3:len_out=157; 4:len_out=79; default:len_out=1; endcase
     endfunction
+    // Activation tensors are stored channel-major in groups of eight. These
+    // are the fixed row offsets for each layer/group; using a lookup avoids a
+    // runtime channel-group * sequence-length multiplier on the BRAM address.
+    function automatic integer activation_base(input integer l, input integer g);
+        begin
+            activation_base=0;
+            case(l)
+                1: if(g==1) activation_base=1250;
+                2: case(g) 1:activation_base=625; 2:activation_base=1250; default:; endcase
+                3: case(g) 1:activation_base=313; 2:activation_base=626; 3:activation_base=939; default:; endcase
+                4: case(g) 1:activation_base=157; 2:activation_base=314; 3:activation_base=471;
+                    4:activation_base=628; 5:activation_base=785; default:; endcase
+                default:;
+            endcase
+        end
+    endfunction
     function automatic integer kernel(input integer l);
         case(l) 0:kernel=9; 1:kernel=7; 2,3:kernel=5; 4:kernel=3; default:kernel=1; endcase
     endfunction

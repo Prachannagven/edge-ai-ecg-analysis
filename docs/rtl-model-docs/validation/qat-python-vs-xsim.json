@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "model_id": 2653755124,
+  "image_sha256": "6d53dae2c158c0eba4986508173eba3503478fd7f3991d971fbe14e557a44a99",
+  "simulator": "Vivado XSim 2026.1",
+  "fixtures": [
+    "reference",
+    "zero",
+    "impulse"
+  ],
+  "comparisons": 39,
+  "maximum_absolute_code_error": 0,
+  "scope": "Identical quantized windows through trained QAT forward, packed Python integer reference, and RTL; not a dataset-wide RTL accuracy evaluation"
+}

@@ -93,15 +93,24 @@ int main(int argc,char**argv){try{
   auto r=receive();require(r[1]==uint32_t(200+i),"double-buffer identity/order");auto expected=hex(path+"/expected_"+std::to_string(i)+".hex");
   for(int j=0;j<13;j++)require(r[j+7]==expected[j],"double-buffer mismatch");
  }
- auto zero=hex(path+"/input_1.hex");
+ auto zero=hex(path+"/input_1.hex");int queue_received=0;
+ auto receive_queue_result=[&](){
+  auto r=receive();require(r[1]==uint32_t(300+queue_received),"queue wrap reordered jobs");
+  queue_received++;
+ };
+ auto wait_for_input_bank=[&](){
+  for(int n=0;!(read(4)&4);n++){
+   require(n<1000000,"input bank did not become available");
+   // A full result queue stops the engine from freeing ready input banks.
+   // Drain one completed result to release backpressure, preserving order.
+   receive_queue_result();
+  }
+ };
  for(int i=0;i<6;i++){
-  for(int n=0;!(read(4)&4);n++)require(n<1000000,"queue did not free input bank");
-  write(0x20,300+i);write(0,1);send(zero,false);
+  wait_for_input_bank();write(0x20,300+i);write(0,1);send(zero,false);
  }
- require(receive()[1]==300,"queue order at first result");
- for(int n=0;!(read(4)&4);n++)require(n<1000000,"queue did not free final bank");
- write(0x20,306);write(0,1);send(zero,false);
- for(int i=1;i<7;i++)require(receive()[1]==uint32_t(300+i),"queue wrap reordered jobs");
+ wait_for_input_bank();write(0x20,306);write(0,1);send(zero,false);
+ while(queue_received<7)receive_queue_result();
  // Replace model metadata and a padding weight byte without changing the bitstream.
  auto replacement=model;replacement[8192+9]^=0x100;replacement[8192+8]=0x7fffffff;replacement[8191]^=1;
  write(0,2);write(0x10,crc(replacement));

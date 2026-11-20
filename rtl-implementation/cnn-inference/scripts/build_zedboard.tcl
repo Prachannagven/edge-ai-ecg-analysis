@@ -56,7 +56,7 @@ set_property -dict [list CONFIG.c_include_sg {0} CONFIG.c_include_mm2s_dre {0} C
 add_ip control xilinx.com:ip:axi_interconnect:*
 set_property CONFIG.NUM_MI 2 [get_bd_cells control]
 add_ip memory xilinx.com:ip:axi_interconnect:*
-set_property CONFIG.NUM_SI 2 [get_bd_cells memory]
+set_property -dict [list CONFIG.NUM_SI 2 CONFIG.NUM_MI 1] [get_bd_cells memory]
 add_ip reset xilinx.com:ip:proc_sys_reset:*
 connect_bd_net [get_bd_pins ps7/FCLK_CLK0] [get_bd_pins reset/slowest_sync_clk]
 connect_bd_net [get_bd_pins ps7/FCLK_RESET0_N] [get_bd_pins reset/ext_reset_in]
@@ -83,8 +83,10 @@ connect_bd_net [get_bd_pins cnn/irq] [get_bd_pins irq_concat/In0]
 connect_bd_net [get_bd_pins irq_zero/dout] [get_bd_pins irq_concat/In1]
 connect_bd_net [get_bd_pins irq_concat/dout] [get_bd_pins ps7/IRQ_F2P]
 assign_bd_address
-set_property offset 0x43C00000 [get_bd_addr_segs ps7/Data/SEG_cnn_registers]
-set_property range 256K [get_bd_addr_segs ps7/Data/SEG_cnn_registers]
+set cnn_segment [get_bd_addr_segs -quiet ps7/Data/SEG_cnn_*]
+if {[llength $cnn_segment] != 1} {error "Expected exactly one CNN control segment: $cnn_segment"}
+set_property offset 0x43C00000 $cnn_segment
+set_property range 256K $cnn_segment
 set_property offset 0x40400000 [get_bd_addr_segs ps7/Data/SEG_dma_Reg]
 validate_bd_design
 save_bd_design
@@ -92,9 +94,9 @@ generate_target all [get_files system.bd]
 set wrapper [make_wrapper -files [get_files system.bd] -top]
 add_files -norecurse $wrapper
 set_property top system_wrapper [current_fileset]
-launch_runs impl_1 -to_step write_bitstream -jobs 4
+launch_runs impl_1 -to_step route_design -jobs 2
 wait_on_run impl_1
-if {[get_property PROGRESS [get_runs impl_1]] ne "100%"} {error "Implementation failed"}
+if {[get_property STATUS [get_runs impl_1]] ne "route_design Complete!"} {error "Implementation failed: [get_property STATUS [get_runs impl_1]]"}
 open_run impl_1
 report_utilization -file $out/utilization.rpt
 report_timing_summary -file $out/timing_routed.rpt
@@ -105,4 +107,9 @@ if {[llength $paths] && [get_property SLACK [lindex $paths 0]]<0} {error "Routed
 set paths [get_timing_paths -delay_type min -max_paths 1]
 if {[llength $paths] && [get_property SLACK [lindex $paths 0]]<0} {error "Routed hold timing failed"}
 if {[llength [get_drc_violations -quiet -filter {SEVERITY == "Error" || SEVERITY == "Critical Warning"}]]} {error "Critical DRC violations; inspect drc.rpt"}
+close_design
+launch_runs impl_1 -to_step write_bitstream -jobs 2
+wait_on_run impl_1
+if {[get_property PROGRESS [get_runs impl_1]] ne "100%"} {error "Bitstream generation failed"}
+open_run impl_1
 write_hw_platform -fixed -include_bit -force -file $out/ecg_zedboard.xsa

@@ -23,11 +23,19 @@ This project does not decide whether a person should go to hospital.
 - Native Verilator regression also covers framing, backpressure, model CRC,
   reset, multiple windows, full result-queue wrap/order and compatible model
   replacement; see `tb/regression.cpp` for the executable cases.
-- Each inference takes 1,766,552 cycles in simulation: 17.666 ms **if** a
-  100 MHz implemented clock closes. This is not measured hardware latency.
-- Vivado launch was attempted locally but stopped before synthesis: no valid
-  license found. Resource use, timing closure, IP packaging/block-design
-  validation, firmware BSP build and board execution remain **unverified**.
+- The optimized RTL inference takes 2,832,351 cycles per ten-second window in
+  simulation (28.324 ms at the 100 MHz PL clock, excluding capture, ARM
+  preprocessing, DMA setup and UART transfer). This is modeled latency, not a
+  physical board measurement.
+- ZedBoard synthesis, place/route and timing checks completed. Final reports
+  are in `../../docs/rtl-model-docs/pnr-reports/`: WNS +0.014 ns, WHS +0.024 ns,
+  zero setup/hold violations, 8,378 LUTs, 10,762 FFs, 54 BRAMs and 16 DSPs.
+  Vectorless power estimate is 1.830 W at medium confidence; no power budget
+  was configured.
+- Vitis 2026.1 built the standalone Cortex-A9 app and FSBL, and Bootgen
+  created an SD-card `BOOT.BIN`. No physical board has been programmed or
+  tested yet, so UART, DMA, cache behavior and on-board inference remain
+  bring-up checks.
 
 Full fold-9 validation comparison is recorded in
 [initial PTQ validation](../../docs/rtl-model-docs/initial-ptq-validation.md):
@@ -131,29 +139,28 @@ regression (`make sim`) has no cocotb/Python-version dependency.
    uses it for DDR and MIO instead of inventing board pin/DDR settings.
 2. Run `make synth`. Inspect `build/ooc/utilization.rpt` and
    `timing_synth.rpt`. This is an early sanity check, not routed closure.
-3. Run `make board`. The script packages the reusable IP under
-   `build/ip_repo/`, constructs PS7/GP0/HP0/AXI DMA/reset/interconnect, and
-   attempts synthesis/place/route/bitstream. Export:
-   `build/zedboard/ecg_zedboard.xsa` (includes bitstream).
-4. Run `make firmware-data`, then from this directory:
-   `/opt/Xilinx/2026.1/Vitis/bin/vitis -s scripts/build_firmware.py`.
-   It creates `build/vitis/ecg_platform` and `ecg_replay`. Existing workspaces
-   are not overwritten; inspect/reuse them in Vitis. BSP stdio must not emit
-   text on the replay UART. Application code uses binary frames only.
-5. Use Vitis hardware/debug launch with the generated standalone platform:
-   initialize PS7, program the FPGA, download the `ecg_replay` ELF to
-   `ps7_cortexa9_0` and run. Connect JTAG and ZedBoard's USB-UART; use 115200
-   baud, 8N1, no flow control. SD/flash boot packaging is not included yet.
-6. Test one prequantized window first to isolate loading/AXI/DMA. Then replay
-   raw II/I mV at 500 Hz. Acceptance requires exact logits, measured latency,
-   routed setup/hold/DRC and resource checks plus sustained replay; none of
-   these board gates can be claimed from simulation alone.
+3. `make board` builds the reusable IP, ZedBoard block design, bitstream and
+   XSA at `build/zedboard/ecg_zedboard.xsa`.
+4. `make board-package` builds the Cortex-A9 firmware/BSP, embeds the exact
+   exported integer weights, then creates `build/zedboard-package/BOOT.BIN`
+   with FSBL + PL bitstream + application. It also keeps separate `.bit`,
+   `.elf` and `.xsa` files for JTAG use. `make firmware` rebuilds the app
+   against the existing BSP after source or weight changes.
+5. For SD boot, copy `build/zedboard-package/BOOT.BIN` to the root of a
+   FAT32 SD card, set the ZedBoard boot-mode jumpers to SD, insert it and
+   power-cycle. For JTAG, program the copied `.bit`, initialize the PS, and
+   download/run the copied `.elf` on `ps7_cortexa9_0` in Vitis. Connect the
+   ZedBoard USB-UART; use 115200 baud, 8N1, no flow control.
+6. Run the prequantized fixture regression first, then the raw II/I replay
+   regression below. It checks exact integer logits, sequence and job IDs.
+   Measure hardware latency and sustained streaming behavior during physical
+   bring-up; simulation is not a substitute.
 
 After a fresh ELF launch, run the repeatable board parity test:
 
 ```sh
 ../../training/.venv/bin/python software/host/board_regression.py \
-  --port /dev/ttyACM0 --raw-golden
+  --port /dev/ttyUSB0 --raw-golden
 ```
 
 It checks all five prequantized fixtures and a ten-second raw golden replay
@@ -161,9 +168,8 @@ against integer logits, including model/sequence/job identities. It has **not**
 been executed on hardware here. Restart the ELF before repeating it because
 window IDs count from boot. Use `replay.py` below for longer sustained recordings.
 
-Build scripts target Vivado/Vitis **2026.1** and `xc7z020clg484-1`. They have not
-been run past the local license failure; debug vendor integration in that order.
-No physical board has been programmed by this change.
+Build scripts target Vivado/Vitis **2026.1** and `xc7z020clg484-1`. The
+generated boot image is ready to load, but has not been run on a physical board.
 
 ## PC replay
 
@@ -173,10 +179,14 @@ or prequantized `[2,2500]` int16. Never interchange V1 and I or mV and ADC codes
 
 ```sh
 ../../training/.venv/bin/python software/host/replay.py \
-  --port /dev/ttyACM0 --input /path/to/raw_ii_i_mv.npy
+  --port /dev/ttyUSB0 --input /path/to/raw_ii_i_mv.npy
 ../../training/.venv/bin/python software/host/replay.py \
-  --port /dev/ttyACM0 --input /path/to/quantized.npy --quantized
+  --port /dev/ttyUSB0 --input /path/to/quantized.npy --quantized
 ```
+
+Replace `/dev/ttyUSB0` with the device created by the board's USB-UART adapter
+on the host. A raw recording needs at least 5,000 paired samples (ten seconds)
+to produce its first inference result.
 
 Raw packets carry 25 float64 II/I pairs, every 50 ms. Header is 24 bytes:
 `"ECG1"`, version:u8=1, type:u8, length:u16, first-sample-sequence:u64,

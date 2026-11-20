@@ -3,7 +3,7 @@ PYTHON ?= $(abspath $(ROOT)/training/.venv/bin/python)
 VIVADO ?= bash scripts/vivado2026.sh
 SIM_PYTHON ?= $(abspath build/sim-venv/bin/python)
 RTL := rtl/cnn_config_pkg.sv rtl/axis_fifo.sv rtl/cnn_inference_core.sv rtl/cnn_inference_ip.sv
-.PHONY: export lint sim test synth board clean firmware-data cocotb evaluate numeric
+.PHONY: export lint sim test synth board board-resume reports-zedboard clean firmware-data firmware board-package cocotb evaluate numeric
 numeric: build/numeric/Vnumeric_unit
 	$<
 build/numeric/Vnumeric_unit: rtl/cnn_config_pkg.sv tb/numeric_unit.sv tb/numeric.cpp
@@ -15,6 +15,10 @@ evaluate:
 	$(PYTHON) model/evaluate_ptq.py
 firmware-data:
 	$(PYTHON) model/generate_firmware_data.py
+firmware: firmware-data
+	XILINX_VITIS=/opt/Xilinx/2026.1/Vitis XILINX_VITIS_DATA_DIR="$(CURDIR)/build/vitis-data" /opt/Xilinx/2026.1/Vitis/bin/vitis -s scripts/build_firmware.py
+board-package: firmware
+	$(PYTHON) scripts/package_zedboard.py
 export:
 	$(PYTHON) model/export_ptq.py
 xsim:
@@ -34,5 +38,9 @@ synth:
 board:
 	mkdir -p build
 	$(VIVADO) -mode batch -nojournal -log build/board.log -source scripts/build_zedboard.tcl
+board-resume:
+	$(VIVADO) -mode batch -nojournal -log build/board-resume.log -source scripts/finish_zedboard.tcl
+reports-zedboard:
+	$(VIVADO) -mode batch -nojournal -log build/reports-zedboard.log -source scripts/report_zedboard.tcl
 clean:
 	@echo 'Generated files are under build/; remove selectively after inspecting them.'

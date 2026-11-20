@@ -194,13 +194,31 @@ tests; 100,000 RTL arithmetic cases; cocotb AXI-Lite smoke. Extended native
 regression covers short/long/bad-TKEEP frames, backpressure, CRC rejection,
 reset during receive/compute, double buffering, full result-queue wrap/order
 and compatible image reload.
-Each window takes 1,766,552 cycles in simulation, not measured hardware time.
+The optimized RTL reports 2,832,351 inference cycles for each 2500-sample
+fixture in the Verilator regression, about 28.32 ms at the routed 100 MHz
+clock. This is a simulated cycle count, not a hardware measurement, and it
+excludes acquisition and AXI/DMA upload of the samples. The regression matches
+all 13 logits and 57,781 intermediate tensor writes exactly for each fixture,
+and the queue-stress tests pass.
 
-**Blocked hardware gates:** installed Vivado refuses to launch without a valid
-license. Synthesis/resource inference, IP packaging/BD validation, routed timing,
-bitstream, generated BSP/firmware link and board regressions are therefore not
-verified. Follow the project README to resume. QAT remains explicitly deferred;
-no `quantized_golden` release has been claimed.
+Vivado 2026.1 synthesis, ZedBoard block-design packaging, routing, timing,
+DRC, bitstream generation and XSA export have completed. The latest full-system
+timing is setup WNS +0.014 ns and hold WHS +0.024 ns, with zero failing setup
+or hold endpoints. Utilization is 8,378 LUTs, 10,762 registers, 54 BRAM tiles
+and 16 DSPs. Vectorless power is estimated at 1.830 W (medium confidence),
+but no design power budget or switching-activity file is configured. Reports
+are in `docs/rtl-model-docs/pnr-reports/`; generated `.bit` and `.xsa` files
+are under `rtl-implementation/cnn-inference/build/zedboard/`.
+
+Physical-board programming, ARM runtime tests and hardware latency still need
+to be completed. Vitis 2026.1 has now built the standalone Cortex-A9/BSP
+application and FSBL, and Bootgen produced the combined SD boot image at
+`rtl-implementation/cnn-inference/build/zedboard-package/BOOT.BIN`. The
+application includes the model image and the host replay/regression tools are
+ready. The first physical session must verify boot, UART, CRC/model load, DMA,
+exact board logits and sustained replay. The RTL fixture checks are not
+dataset-wide diagnostic accuracy or clinical validation. QAT and model
+accuracy are separate from these implementation checks.
 
 ## Sources
 
