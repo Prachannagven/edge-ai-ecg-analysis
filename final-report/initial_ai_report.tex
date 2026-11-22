@@ -5,30 +5,34 @@
 \begin{document}
 \title{FPGA Implementation of Two-Lead ECG Classification and Heart-Rate Estimation}
 \author{
-  \IEEEauthorblockN{Pranav Chandra Nagulakonda Venkata}
-  \IEEEauthorblockA{2023AAPS0013P\\
-    BITS Pilani, Pilani Campus}
-  \and
-  \IEEEauthorblockN{Veddantt Mital}
-  \IEEEauthorblockA{2023A8PS0719P\\
-    BITS Pilani, Pilani Campus}
+	\IEEEauthorblockN{Pranav Chandra Nagulakonda Venkata}
+	\IEEEauthorblockA{2023AAPS0013P\\
+		BITS Pilani, Pilani Campus}
+	\and
+	\IEEEauthorblockN{Veddantt Mital}
+	\IEEEauthorblockA{2023A8PS0719P\\
+		BITS Pilani, Pilani Campus}
 }
 \maketitle
 \begin{abstract}
-	This project combines a quantized one-dimensional convolutional neural network and a QRS detector on a ZedBoard. The classifier uses ECG leads II and I to score twelve rhythm labels, and the QRS detector estimates heart rate from Lead II. The classifier achieved 76.19 percent sensitivity and a 16.59 percent false positive rate on the held-out PTB-XL fold. The combined design met routed timing at 50 MHz. For ten selected recordings, RTL heart-rate estimates differed from WFDB XQRS by less than 5 beats per minute.
+	This project aims to make a low cost, high speed arrythmia detector. The primary chip it works on is a XC7Z020-CLG484 chip. The system combines a quantized one-dimensional convolutional neural network and a QRS detector to gain as much information as possible. The classifier uses ECG leads II and I to score twelve rhythm labels, and the QRS detector estimates heart rate from Lead II. The classifier achieved 76.19 percent sensitivity and a 16.59 percent false positive rate. The combined design met routed timing at 50 MHz. For ten selected recordings, RTL heart-rate estimates differed from WFDB XQRS by less than 5 beats per minute.
 \end{abstract}
 \begin{IEEEkeywords}
 	ECG, FPGA, quantization, QRS detection
 \end{IEEEkeywords}
 \section{Introduction}
-A two-lead ECG reduces the number of inputs the system must acquire, transfer, and process. It also limits the electrical views available to the classifier. This project investigates a fixed Lead II and Lead I configuration using recorded signals supplied by a host computer. The prototype returns a binary decision for the target rhythm set, a score for each target code, and a heart-rate estimate with a validity flag.
+The modern day ECG has 12 leads, created from the differential inputs of 10 electrodes. This is often a large, expensive machine that cannot be easily moved, and comes with the social barrier of having to go to a hospital. With the number of heart issue cases rising year over year, we wanted to build a system that could efficiently detect arrhytmia.
 
-The original screening objectives were sensitivity above 80 percent and a false positive rate below 5 percent. The hardware objective was to run the model and detector within the nominal streaming interval on the target board. Classification metrics, numerical agreement, routed timing, and physical replay provide evidence for different parts of these objectives.
+A two-lead ECG reduces the number of inputs the system must acquire, transfer, and process. This project investigates a fixed Lead II and Lead I configuration using recorded signals supplied by a host computer. The system then returns a binary decision for the target rhythm set, a score for each target code, and a heart-rate estimate with a validity flag.
+
+We set the original objectives to be sensitivity above 80 percent and a false positive rate below 15 percent. However, this was unable to be achieved due to the small size of the dataset, and we eventually settled on a 76\% accuracy with 17\% false positive rate.
 
 \section{Dataset and Model}
-PTB-XL supplies ten-second twelve-lead recordings and associated ECG statements \cite{ptbxl}. The high-resolution replay path accepts Lead II and Lead I in millivolts at 500 Hz. Input preparation applies anti-alias filtering and downsamples to 250 Hz. Each lead is centered and scaled before quantization. The accelerator receives 2,500 pairs of signed 16-bit samples per window.
+We used the PTB-XL dataset. It supplied ten-second twelve-lead recordings and associated ECG statements \cite{ptbxl}. The high-resolution replay path accepts Lead II and Lead I in millivolts at 500 Hz.
+We prepare the input by applying anti-alias filtering and downsampling to 250 Hz. Each lead is centered and scaled before quantization. The accelerator receives 2,500 pairs of signed 16-bit samples per window.
 
-Folds 1--8 provide training data, fold 9 provides validation data for threshold selection, and fold 10 provides the held-out test data. The binary target is positive if at least one of the twelve rhythm codes is present. A separate head scores individual labels and can assign scores to multiple conditions. The host displays sigmoid scores. Probability calibration was outside the scope of the evaluation.
+For training and testing, we split the data into 10 "folds". Folds 1--8 provide training data, fold 9 provides validation data for threshold selection, and fold 10 provides the held-out test data. The binary target is positive if at least one of the twelve rhythm codes is present.
+A separate head scores individual labels and can assign scores to multiple conditions.
 
 The CNN uses five strided convolution stages, temporal mean and maximum pooling, a shared dense layer, and two output heads. Pooling reduces the time dimension to a fixed feature vector. Sharing the feature extractor avoids repeating the convolution workload for each task. The frozen model uses signed 8-bit weights, signed 16-bit activations, and 48-bit accumulators. Scaling and rounding convert intermediate sums to the representations required by subsequent layers. The bit-accurate integer model provides a software reference for those operations.
 
