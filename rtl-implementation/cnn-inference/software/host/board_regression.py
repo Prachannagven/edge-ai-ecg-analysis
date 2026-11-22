@@ -14,9 +14,11 @@ def result(port,expected,model_id,packet_id,sequence):
         if kind==STATUS:
             print('status:',payload.hex(),flush=True);continue
         if kind==ERROR:raise AssertionError(f'firmware error {payload.hex()}')
-        if kind!=RESULT or len(payload)!=80:raise AssertionError('unexpected board packet')
-        words=struct.unpack('<20I',payload)
-        actual=np.array(struct.unpack('<13i',payload[28:]),dtype=np.int32)
+        if kind!=RESULT or len(payload)!=84:raise AssertionError('unexpected board packet')
+        words=struct.unpack('<21I',payload)
+        actual=np.array(struct.unpack('<13i',payload[28:80]),dtype=np.int32)
+        assert words[20] & 0xfffe0000 == 0,'heart-rate reserved bits'
+        if words[20] & (1<<16):assert 30 <= (words[20]&0xffff) <= 240,'heart-rate BPM range'
         assert words[0]==0x52474345 and words[4]==model_id,'magic/model ID'
         assert words[5]&1,'invalid board result'
         assert seq==sequence and (words[2]|words[3]<<32)==sequence,'sequence'
@@ -43,7 +45,9 @@ def main():
             job+=1;seq=4999+(job-1)*500;start=time.monotonic()
             port.write(encode(WINDOW,packed.tobytes(),seq,job))
             words=result(port,expected,manifest['model_id'],job,seq)
-            print(f'PASS fixture {index}: exact logits, PL cycles={words[6]}, UART roundtrip={time.monotonic()-start:.3f}s',flush=True)
+            hr_valid=bool(words[20]&(1<<16));hr_bpm=words[20]&0xffff
+            hr_text=f'{hr_bpm} BPM' if hr_valid else 'not available'
+            print(f'PASS fixture {index}: exact logits, HR={hr_text}, PL cycles={words[6]}, UART roundtrip={time.monotonic()-start:.3f}s',flush=True)
         if args.raw_golden:
             with np.load(P.parents[1]/'golden/reference.npz') as ref:raw=ref['raw_ecg_mv'].astype('<f8')
             port.write(encode(HELLO));assert receive(port)[0]==STATUS
@@ -53,6 +57,8 @@ def main():
                 if delay>0:time.sleep(delay)
                 port.write(encode(RAW,raw[first:first+25].tobytes(),first,first//25))
             expected=np.loadtxt(args.fixtures/'expected_0.hex',dtype='<u4',converters=lambda s:int(s,16)).view(np.int32)
-            result(port,expected,manifest['model_id'],job+1,4999)
-            print('PASS raw golden: ARM preprocessing + DMA + CNN exact logits',flush=True)
+            words=result(port,expected,manifest['model_id'],job+1,4999)
+            hr_valid=bool(words[20]&(1<<16));hr_bpm=words[20]&0xffff
+            hr_text=f'{hr_bpm} BPM' if hr_valid else 'not available'
+            print(f'PASS raw golden: ARM preprocessing + DMA + CNN exact logits, HR={hr_text}',flush=True)
 if __name__=='__main__':main()
