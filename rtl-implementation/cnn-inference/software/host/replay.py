@@ -9,14 +9,6 @@ import threading
 import time
 import numpy as np
 from protocol import encode,receive,HELLO,RAW,WINDOW,RESULT
-MODEL_MANIFEST = Path(__file__).resolve().parents[4] / 'golden' / 'manifest.json'
-try:
-    _manifest=json.loads(MODEL_MANIFEST.read_text())
-    TYPE_NAMES=_manifest['labels']
-    BINARY_THRESHOLD=1/(1+math.exp(-_manifest['binary_threshold_q16']/65536))
-except (OSError,KeyError,ValueError):
-    TYPE_NAMES=[f'type_{i}' for i in range(12)]
-    BINARY_THRESHOLD=None
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--port',required=True);p.add_argument('--input',type=Path,required=True)
@@ -48,26 +40,12 @@ def main():
         time.sleep(2);stop.set()
 def print_result(result):
     kind,seq,id,payload=result
-    if kind!=RESULT:print(f'Board packet: kind=0x{kind:02x}, sequence={seq}, id={id}, data={payload.hex()}',flush=True);return
-    if len(payload)!=84:raise ValueError('bad result length')
-    w=struct.unpack('<21I',payload);logits=struct.unpack('<13i',payload[28:80])
+    if kind!=RESULT:print(json.dumps(dict(kind=kind,sequence=seq,id=id,data=payload.hex())),flush=True);return
+    if len(payload)!=80:raise ValueError('bad result length')
+    w=struct.unpack('<20I',payload);logits=struct.unpack('<13i',payload[28:])
     if w[0]!=0x52474345:raise ValueError('invalid result magic')
     scores=[1/(1+math.exp(-max(-80,min(80,v/65536)))) for v in logits]
-    hr_valid=bool(w[20]&(1<<16))
-    valid=bool(w[5]&1)
-    if not valid:
-        print(f'INFERENCE RESULT | window {w[1]} | INVALID (flags=0x{w[5]:08x})',flush=True)
-        return
-    decision=bool(w[5]&2)
-    threshold_text=f'{BINARY_THRESHOLD:.4f}' if BINARY_THRESHOLD is not None else 'manifest unavailable'
-    print(f'INFERENCE RESULT | window {w[1]} | model {w[4]:08x}',flush=True)
-    print(f'  Arrhythmia screen: {"YES" if decision else "NO"} '
-          f'(model score {scores[0]:.4f}; decision threshold {threshold_text})',flush=True)
-    if hr_valid:
-        print(f'  Heart rate (QRS detector): {w[20]&0xffff} BPM',flush=True)
-    else:
-        print('  Heart rate (QRS detector): unavailable for this window',flush=True)
-    print('  Condition scores (uncalibrated; these are not clinical probabilities):',flush=True)
-    print('    '+' | '.join(f'{name} {score:.3f}' for name,score in zip(TYPE_NAMES,scores[1:])),flush=True)
-    print(f'  FPGA inference cycles: {w[6]}',flush=True)
+    print(json.dumps(dict(sequence=seq,window_id=w[1],model_id=hex(w[4]),valid=bool(w[5]&1),
+          positive=bool(w[5]&2),cycles=w[6],flags=w[5],binary_score=scores[0] if w[5]&1 else None,
+          condition_scores=scores[1:] if w[5]&1 else None)),flush=True)
 if __name__=='__main__':main()
