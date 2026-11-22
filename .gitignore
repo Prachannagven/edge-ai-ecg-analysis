@@ -40,3 +40,6 @@ htmlcov/
 sim_build/
 vivado*.backup.*
 .DS_Store
+
+# Random weird files
+*.logfile
