@@ -1,0 +1,56 @@
+\subsection{Model architecture}
+Figure~\ref{fig:cnn-architecture} shows the frozen two-head 1D CNN.
+Each convolution uses stride 2 and symmetric zero padding of
+$\lfloor k/2\rfloor$ samples for a kernel of width $k$. The original training
+blocks use batch normalization and ReLU. The exported integer implementation
+applies per-channel bias and requantization followed by ReLU in the convolution
+and shared dense stages. Table~\ref{tab:cnn-shapes} gives the resulting tensor
+shapes in channels-by-time order.
+
+\begin{table}[t]
+\centering
+\caption{Convolution stages for a ten-second ECG window}
+\label{tab:cnn-shapes}
+\begin{tabular}{lcc}
+\toprule
+Stage & Kernel width & Output shape\\
+\midrule
+Input & -- & $2\times2500$\\
+Conv 1 & 9 & $16\times1250$\\
+Conv 2 & 7 & $24\times625$\\
+Conv 3 & 5 & $32\times313$\\
+Conv 4 & 5 & $48\times157$\\
+Conv 5 & 3 & $64\times79$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Global mean and max pooling each reduce the 79 time positions to one value
+per channel. Concatenation gives a 128-element vector. A dense layer maps
+it to 32 shared features, which feed a one-logit binary head and a
+twelve-logit condition head. Both heads produce signed Q16.16 logits.
+The binary head uses its own threshold. Its decision does not depend on
+which condition head score is highest.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize, >=stealth,
+  stage/.style={draw, rounded corners=2pt, align=center,
+                inner sep=4pt, fill=blue!6},
+  head/.style={stage, fill=teal!10, text width=2.7cm}]
+\node[stage] (input) {Lead II and Lead I\\$2\times2500$ at 250 Hz};
+\node[stage, below=4mm of input] (conv) {Five Conv1D stages\\$64\times79$ feature map};
+\node[stage, below=4mm of conv] (pool) {Temporal mean and max pooling\\$64+64=128$ features};
+\node[stage, below=4mm of pool] (dense) {Shared dense layer + ReLU\\$128\rightarrow32$};
+\node[head, below=7mm of dense, xshift=-1.6cm] (binary) {Binary head\\1 logit};
+\node[head, below=7mm of dense, xshift=1.6cm] (types) {Condition head\\12 logits};
+\draw[->] (input) -- (conv);
+\draw[->] (conv) -- (pool);
+\draw[->] (pool) -- (dense);
+\draw[->] (dense.south) -- ++(0,-3mm) -| (binary.north);
+\draw[->] (dense.south) -- ++(0,-3mm) -| (types.north);
+\end{tikzpicture}
+\caption{Data flow of the fixed-point CNN. The QRS detector is a separate RTL path.}
+\label{fig:cnn-architecture}
+\end{figure}

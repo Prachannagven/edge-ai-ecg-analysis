@@ -1,8 +1,18 @@
 \documentclass[conference]{IEEEtran}
 \usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
 \begin{document}
 \title{FPGA Implementation of Two-Lead ECG Classification and Heart-Rate Estimation}
-\author{\IEEEauthorblockN{[Author names]}\IEEEauthorblockA{[Department and institution]}}
+\author{
+  \IEEEauthorblockN{Pranav Chandra Nagulakonda Venkata}
+  \IEEEauthorblockA{2023AAPS0013P\\
+    BITS Pilani, Pilani Campus}
+  \and
+  \IEEEauthorblockN{Veddantt Mital}
+  \IEEEauthorblockA{2023A8PS0719P\\
+    BITS Pilani, Pilani Campus}
+}
 \maketitle
 \begin{abstract}
 	This project combines a quantized one-dimensional convolutional neural network and a QRS detector on a ZedBoard. The classifier uses ECG leads II and I to score twelve rhythm labels, and the QRS detector estimates heart rate from Lead II. The classifier achieved 76.19 percent sensitivity and a 16.59 percent false positive rate on the held-out PTB-XL fold. The combined design met routed timing at 50 MHz. For ten selected recordings, RTL heart-rate estimates differed from WFDB XQRS by less than 5 beats per minute.
@@ -15,7 +25,6 @@ A two-lead ECG reduces the number of inputs the system must acquire, transfer, a
 
 The original screening objectives were sensitivity above 80 percent and a false positive rate below 5 percent. The hardware objective was to run the model and detector within the nominal streaming interval on the target board. Classification metrics, numerical agreement, routed timing, and physical replay provide evidence for different parts of these objectives.
 
-\clearpage
 \section{Dataset and Model}
 PTB-XL supplies ten-second twelve-lead recordings and associated ECG statements \cite{ptbxl}. The high-resolution replay path accepts Lead II and Lead I in millivolts at 500 Hz. Input preparation applies anti-alias filtering and downsamples to 250 Hz. Each lead is centered and scaled before quantization. The accelerator receives 2,500 pairs of signed 16-bit samples per window.
 
@@ -23,7 +32,8 @@ Folds 1--8 provide training data, fold 9 provides validation data for threshold 
 
 The CNN uses five strided convolution stages, temporal mean and maximum pooling, a shared dense layer, and two output heads. Pooling reduces the time dimension to a fixed feature vector. Sharing the feature extractor avoids repeating the convolution workload for each task. The frozen model uses signed 8-bit weights, signed 16-bit activations, and 48-bit accumulators. Scaling and rounding convert intermediate sums to the representations required by subsequent layers. The bit-accurate integer model provides a software reference for those operations.
 
-\clearpage
+\input{model_architecture}
+
 \section{ZedBoard Implementation}
 The host sends samples over UART. The ARM application buffers and preprocesses the samples, then uses DMA to send prepared windows to programmable logic and retrieve results. The first report requires ten seconds of input. The nominal hop for subsequent windows is one second. The SD boot image packages the logic configuration and ARM application.
 
@@ -37,7 +47,6 @@ The output validity flag indicates whether the detector has a usable beat interv
 
 The initial detector started with a threshold of zero. Background energy in real recordings could hold the detector in one candidate state and prevent interval measurements. The revised RTL establishes a noise estimate while the integration window fills. It uses the registered energy envelope for adaptation, separating that logic from the same-cycle energy computation.
 
-\clearpage
 \section{Verification}
 Sensitivity is the fraction of positives detected and false positive rate is the fraction of negatives flagged. For true positives $TP$, false negatives $FN$, false positives $FP$, and true negatives $TN$, these metrics are
 \begin{equation}
@@ -52,7 +61,8 @@ Ten real PTB-XL recordings from fold 10 were selected for functional replay. Fiv
 
 Vivado was used to synthesize and route the combined design and check setup and hold timing. The implementation reports record resource use and vectorless power. Physical replay separately exercises SD boot, UART framing, ARM processing, and DMA.
 
-\clearpage
+\input{design_and_verification}
+
 \section{Results}
 \begin{table}[h]
 	\centering
@@ -108,7 +118,6 @@ There were zero failing setup and hold endpoints. CNN inference takes 2,832,351 
 \end{table}
 All ten cases produced valid simulated rates. The largest difference was about 4.4 BPM. Earlier board replay confirmed exact CNN logits on the prior image. Physical replay of the revised QRS image remains pending in the project record.
 
-\clearpage
 \section{Discussion and Conclusion}
 The routed design shows that the quantized classifier and QRS detector fit the ZedBoard and meet timing at 50 MHz. The measured inference cycle count leaves headroom within a one-second hop. A full latency measurement would also include the time to collect samples, prepare the window, and transfer inputs and results.
 
@@ -118,8 +127,16 @@ The real recordings exposed a QRS startup issue that the periodic synthetic wave
 
 The project delivers a fixed-point two-lead classifier and a parallel heart-rate detector in a routed ZedBoard design. The screening targets and verification of the updated QRS path on the physical board remain open.
 
-\begin{thebibliography}{1}
+\begin{thebibliography}{9}
 	\bibitem{ptbxl}
 	P. Wagner \emph{et al.}, PTB-XL, a large publicly available electrocardiography dataset, \emph{Scientific Data}, vol. 7, art. 154, 2020, doi: 10.1038/s41597-020-0495-6.
+	\bibitem{benchmark}
+	N. Strodthoff, P. Wagner, T. Schaeffter, and W. Samek, Deep Learning for ECG Analysis: Benchmarks and Insights from PTB-XL, \emph{IEEE J. Biomed. Health Inform.}, 2021, doi: 10.1109/JBHI.2020.3022989.
+	\bibitem{hannun}
+	A. Y. Hannun \emph{et al.}, Cardiologist-level arrhythmia detection and classification in ambulatory electrocardiograms using a deep neural network, \emph{Nature Medicine}, 2019, doi: 10.1038/s41591-018-0268-3.
+	\bibitem{saglietto}
+	A. Saglietto \emph{et al.}, Convolutional neural network (CNN)-enabled electrocardiogram (ECG) analysis: a comparison between standard twelve-lead and single-lead setups, \emph{Front. Cardiovasc. Med.}, vol. 11, 2024, doi: 10.3389/fcvm.2024.1327179.
+	\bibitem{kligfield}
+	P. Kligfield \emph{et al.}, Recommendations for the standardization and interpretation of the electrocardiogram: Part I, \emph{Circulation}, vol. 115, pp. 1306--1324, 2007, doi: 10.1161/CIRCULATIONAHA.106.180200.
 \end{thebibliography}
 \end{document}

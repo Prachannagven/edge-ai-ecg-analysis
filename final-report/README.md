@@ -3,7 +3,7 @@
 Write the report in `initial_ai_report.tex`. The submission target is six pages in
 IEEE conference format with two columns.
 
-Upload `initial_ai_report.tex` to an Overleaf project and compile with pdfLaTeX.
+Upload `initial_ai_report.tex`, `model_architecture.tex`, `design_and_verification.tex`, and `lead_selection.tex` to an Overleaf project and compile with pdfLaTeX.
 The [official IEEE conference template](https://www.overleaf.com/latex/templates/ieee-conference-template/grfzhhncsfqn)
 shows how to format figures, tables, and references.
 
