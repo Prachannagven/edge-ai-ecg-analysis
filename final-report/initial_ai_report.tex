@@ -2,6 +2,8 @@
 \usepackage{booktabs}
 \usepackage{tikz}
 \usetikzlibrary{positioning}
+\usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
+\addbibresource{references.bib}
 \begin{document}
 \title{FPGA Implementation of Two-Lead ECG Classification and Heart-Rate Estimation}
 \author{
@@ -15,31 +17,170 @@
 }
 \maketitle
 \begin{abstract}
-	This project aims to make a low cost, high speed arrythmia detector. The primary chip it works on is a XC7Z020-CLG484 chip. The system combines a quantized one-dimensional convolutional neural network and a QRS detector to gain as much information as possible. The classifier uses ECG leads II and I to score twelve rhythm labels, and the QRS detector estimates heart rate from Lead II. The classifier achieved 76.19 percent sensitivity and a 16.59 percent false positive rate. The combined design met routed timing at 50 MHz. For ten selected recordings, RTL heart-rate estimates differed from WFDB XQRS by less than 5 beats per minute.
+	This project aims to make a low cost, high speed arrhythmia detector. The primary chip it works on is an XC7Z020-CLG484 chip. The system combines a quantized one-dimensional convolutional neural network and a QRS detector to gain as much information as possible. The classifier uses ECG leads II and I to score twelve rhythm labels, and the QRS detector estimates heart rate from Lead II. The classifier achieved 76.19 percent sensitivity and a 16.59 percent false positive rate. The combined design met routed timing at 50 MHz. For ten selected recordings, RTL heart-rate estimates differed from WFDB XQRS by less than 5 beats per minute.
 \end{abstract}
 \begin{IEEEkeywords}
 	ECG, FPGA, quantization, QRS detection
 \end{IEEEkeywords}
 \section{Introduction}
-The modern day ECG has 12 leads, created from the differential inputs of 10 electrodes. This is often a large, expensive machine that cannot be easily moved, and comes with the social barrier of having to go to a hospital. With the number of heart issue cases rising year over year, we wanted to build a system that could efficiently detect arrhytmia.
+A standard 12-lead ECG uses ten electrodes to record the heart's electrical activity from several directions \cite{kligfield}. We wanted to see how much rhythm information we could get from a simpler setup, and whether we could process that signal quickly on a low-cost FPGA.
 
 A two-lead ECG reduces the number of inputs the system must acquire, transfer, and process. This project investigates a fixed Lead II and Lead I configuration using recorded signals supplied by a host computer. The system then returns a binary decision for the target rhythm set, a score for each target code, and a heart-rate estimate with a validity flag.
 
-We set the original objectives to be sensitivity above 80 percent and a false positive rate below 15 percent. However, this was unable to be achieved due to the small size of the dataset, and we eventually settled on a 76\% accuracy with 17\% false positive rate.
+We set out to detect more than 80 percent of positive recordings while keeping the false positive rate below 5 percent. On the evaluation fold, we detected 76.19 percent of the positives and flagged 16.59 percent of the negatives. We kept the model as an engineering baseline for the FPGA work.
 
 \section{Dataset and Model}
 We used the PTB-XL dataset. It supplied ten-second twelve-lead recordings and associated ECG statements \cite{ptbxl}. The high-resolution replay path accepts Lead II and Lead I in millivolts at 500 Hz.
 We prepare the input by applying anti-alias filtering and downsampling to 250 Hz. Each lead is centered and scaled before quantization. The accelerator receives 2,500 pairs of signed 16-bit samples per window.
 
-For training and testing, we split the data into 10 "folds". Folds 1--8 provide training data, fold 9 provides validation data for threshold selection, and fold 10 provides the held-out test data. The binary target is positive if at least one of the twelve rhythm codes is present.
-A separate head scores individual labels and can assign scores to multiple conditions.
+\subsection{Dataset and Usage}
+PTB-XL calls its groups "folds", with all recordings from a patient assigned to the same fold \cite{ptbxl,benchmark}.
+We follow the dataset authors' recommendation to train on folds 1--8, use fold 9 for validation, and reserve fold 10 for testing.
+This matters because randomly splitting recordings or beats can place examples from the same person on both sides of the evaluation.
 
-The CNN uses five strided convolution stages, temporal mean and maximum pooling, a shared dense layer, and two output heads. Pooling reduces the time dimension to a fixed feature vector. Sharing the feature extractor avoids repeating the convolution workload for each task. The frozen model uses signed 8-bit weights, signed 16-bit activations, and 48-bit accumulators. Scaling and rounding convert intermediate sums to the representations required by subsequent layers. The bit-accurate integer model provides a software reference for those operations.
+Strodthoff et al. benchmarked several deep learning architectures on PTB-XL, including one-dimensional residual networks \cite{benchmark}. Hannun et al. also demonstrated that a convolutional network can learn rhythm features from a single ECG waveform \cite{hannun}. These studies motivate learning temporal features directly from sampled waveforms, rather than trying to extract features and use them.
+That's what we did here, directly pump the waveform into a model and see what the output is.
 
-\input{model_architecture}
+The choice of 1D convolution keeps the ECG time axis explicit. Each kernel combines information from neighboring time positions and from both input leads in the first stage.
+The kernel widths and strides give the final convolution a receptive field of 101 input samples, approximately 0.4 seconds at 250 Hz. Pooling then summarizes the resulting local responses across the complete ten-second window. Mean pooling allows repeated responses to contribute, while max pooling retains strong responses that occur only briefly. Pooling removes the need to flatten all 79 positions into a large dense layer. It also discards the exact location of each response in the window, which is acceptable for the window-level target used here.
+
+\subsection{Lead Selection}
+Saglietto et al. evaluated reduced-lead CNNs on PTB-XL and found that adding a second lead to Lead I narrowed the average AUC gap relative to their twelve-lead model \cite{saglietto}. Their result supports testing a second view, with the benefit depending on the task and lead pair. In this project Lead II served as the initial waveform and remained the input to the QRS detector. Lead I adds a different frontal-plane projection while sharing the right-arm electrode with Lead II. The two channels can therefore be obtained from three measurement electrodes \cite{kligfield}. The alternative pairing with V1 provides a chest view but requires a precordial electrode and its reference.
+
+\subsection{Initial Experiments and Final Model Selection}
+The initial experiment matrix included twelve-lead and reduced-lead configurations. The focused experiments then used a compact 1D CNN with a shared feature extractor and separate binary and rhythm-code outputs. The first Lead II trial used a fixed threshold of 0.5 and achieved 70.44\% sensitivity and 17.77\% false positive rate on fold 10. A second trial emphasized suppressing false positives. Its validation-selected threshold reduced the fold-10 false positive rate to 4.60\%, with sensitivity falling to 58.73\%. A third trial added regularization and augmentation and compared thresholds across saved epochs. At the validation sensitivity target of at least 80\%, its best checkpoint achieved 80.08\% sensitivity and 16.41\% false positive rate.
+
+The paired experiments compared Lead II with Lead I and Lead II with V1. They kept the two-head CNN approach and used the same PTB-XL partition convention. The selected II+I floating-point checkpoint was epoch 11, with 28,637 trainable parameters. It achieved 80.08\% sensitivity at 16.11\% false positive rate on fold 9, compared with 16.41\% false positive rate at the same sensitivity for the best Lead II-only checkpoint. The small difference does not isolate the effect of lead choice because the checkpoints came from separate runs. We froze II+I as an engineering baseline after comparing the development results, including previously inspected fold-10 results, and considering the shared limb electrodes. This history limits the interpretation of fold 10 as an independent estimate of the model-selection process.
+
+For deployment, we kept the selected topology and fine-tuned weights and biases with quantization-aware training. This produced the frozen W8A16 model evaluated and implemented in the rest of this report.
+
+\subsection{Electrode placement and lead polarity}
+Figure~\ref{fig:limb-leads} shows a front view, with the patient's right on the reader's left. The measurement electrodes are on the right arm (RA), left arm (LA), and left leg (LL). Each lead is a voltage difference measured across a pair of sites \cite{kligfield}.
+\begin{equation}
+	V_{\mathrm{I}}=V_{\mathrm{LA}}-V_{\mathrm{RA}},\qquad
+	V_{\mathrm{II}}=V_{\mathrm{LL}}-V_{\mathrm{RA}}.
+\end{equation}
+The analog front end may also use a separate right-leg electrode for common-mode control. It contributes no signal term to either equation. The board experiment replays recorded ECGs. The diagram describes the source measurements rather than a connection from electrodes to the FPGA.
+
+\begin{figure}[h!]
+	\centering
+	\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,>=stealth]
+		\draw[gray,thick,fill=gray!9] (0,3.5) circle (0.29);
+		\draw[gray,thick,fill=gray!9]
+		(-.22,3.19) -- (-.22,3.0) -- (-.70,2.88) -- (-1.44,1.79)
+		-- (-1.26,1.64) -- (-.67,2.35) -- (-.49,1.59)
+		-- (-.70,0.19) -- (-.38,0.19) -- (0,1.35)
+		-- (.38,0.19) -- (.70,0.19) -- (.49,1.59)
+		-- (.67,2.35) -- (1.26,1.64) -- (1.44,1.79)
+		-- (.70,2.88) -- (.22,3.0) -- (.22,3.19) -- cycle;
+		\coordinate (ra) at (-1.27,1.84);
+		\coordinate (la) at (1.27,1.84);
+		\coordinate (ll) at (.48,.38);
+		\draw[->,very thick,blue!75!black,shorten <=3pt,shorten >=3pt]
+		(ra) -- node[above,fill=white,inner sep=1pt]{Lead I} (la);
+		\draw[->,very thick,teal!65!black,shorten <=3pt,shorten >=3pt]
+		(ra) -- node[below left,fill=white,inner sep=1pt]{Lead II} (ll);
+		\fill (ra) circle (2.3pt) node[left,xshift=-2pt]{RA $(-)$};
+		\fill (la) circle (2.3pt) node[right,xshift=2pt]{LA $(+)$};
+		\fill (ll) circle (2.3pt) node[right,xshift=2pt]{LL $(+)$};
+	\end{tikzpicture}
+	\caption{Frontal view of the limb measurement sites. Arrows run from the negative electrode to the positive electrode for each lead \cite{kligfield}.}
+	\label{fig:limb-leads}
+\end{figure}
+
+\subsection{Model architecture}
+Figure~\ref{fig:cnn-architecture} shows the frozen two-head 1D CNN.
+Each convolution uses stride 2 and symmetric zero padding of
+$\lfloor k/2\rfloor$ samples for a kernel of width $k$. The original training
+blocks use batch normalization and ReLU. The exported integer implementation
+applies per-channel bias and requantization followed by ReLU in the convolution
+and shared dense stages. Table~\ref{tab:cnn-shapes} gives the resulting tensor
+shapes in channels-by-time order.
+
+\begin{table}[t]
+	\centering
+	\caption{Convolution stages for a ten-second ECG window}
+	\label{tab:cnn-shapes}
+	\begin{tabular}{lcc}
+		\toprule
+		Stage  & Kernel width & Output shape   \\
+		\midrule
+		Input  & --           & $2\times2500$  \\
+		Conv 1 & 9            & $16\times1250$ \\
+		Conv 2 & 7            & $24\times625$  \\
+		Conv 3 & 5            & $32\times313$  \\
+		Conv 4 & 5            & $48\times157$  \\
+		Conv 5 & 3            & $64\times79$   \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Global mean and max pooling each reduce the 79 time positions to one value
+per channel. Concatenation gives a 128-element vector. A dense layer maps
+it to 32 shared features, which feed a one-logit binary head and a
+twelve-logit condition head. Both heads produce signed Q16.16 logits.
+The binary head uses its own threshold. Its decision does not depend on
+which condition head score is highest.
+
+\begin{figure}[h!]
+	\centering
+	\begin{tikzpicture}[
+			font=\footnotesize, >=stealth,
+			stage/.style={draw, rounded corners=2pt, align=center,
+					inner sep=4pt, fill=blue!6},
+			head/.style={stage, fill=teal!10, text width=2.7cm}]
+		\node[stage] (input) {Lead II and Lead I\\$2\times2500$ at 250 Hz};
+		\node[stage, below=4mm of input] (conv) {Five Conv1D stages\\$64\times79$ feature map};
+		\node[stage, below=4mm of conv] (pool) {Temporal mean and max pooling\\$64+64=128$ features};
+		\node[stage, below=4mm of pool] (dense) {Shared dense layer + ReLU\\$128\rightarrow32$};
+		\node[head, below=7mm of dense, xshift=-1.6cm] (binary) {Binary head\\1 logit};
+		\node[head, below=7mm of dense, xshift=1.6cm] (types) {Condition head\\12 logits};
+		\draw[->] (input) -- (conv);
+		\draw[->] (conv) -- (pool);
+		\draw[->] (pool) -- (dense);
+		\draw[->] (dense.south) -- ++(0,-3mm) -| (binary.north);
+		\draw[->] (dense.south) -- ++(0,-3mm) -| (types.north);
+	\end{tikzpicture}
+	\caption{Data flow of the fixed-point CNN. The QRS detector is a separate RTL path.}
+	\label{fig:cnn-architecture}
+\end{figure}
+
+\subsection{Fixed-point export}
+The model applies quantization-aware training. The exported image carries the weight and parameter values needed by the FPGA, as well as a model identifier and decision threshold. Quantization changes the available representable values. Small differences around rounding ties or saturation boundaries can accumulate across layers, so the reference specifies signed widths, rounding, and clipping as part of the interface.
+
+The project-specific contribution is the integration and verification of this numerical contract with a streaming QRS path and a bootable ZedBoard design. The same input window produces a binary decision, condition scores, and an explicitly valid or unavailable heart-rate estimate. We also built a way to separate arithmetic problems from transport problems through direct quantized input and raw waveform replay. The convolution, pooling, and beat interval methods themselves are established techniques.
 
 \section{ZedBoard Implementation}
-The host sends samples over UART. The ARM application buffers and preprocesses the samples, then uses DMA to send prepared windows to programmable logic and retrieve results. The first report requires ten seconds of input. The nominal hop for subsequent windows is one second. The SD boot image packages the logic configuration and ARM application.
+Figure~\ref{fig:board-data-flow} traces the ECG and result transfers through the board.
+
+\begin{figure*}[t]
+	\centering
+	\begin{tikzpicture}[
+			font=\footnotesize, >=stealth, node distance=6mm and 14mm,
+			block/.style={draw, rounded corners=2pt, align=center, inner sep=4pt,
+					text width=3.15cm, minimum height=10mm},
+			host/.style={block, fill=blue!7},
+			arm/.style={block, fill=orange!12},
+			fpga/.style={block, fill=teal!10}]
+		\node[host] (input) {Host PC: replay ECG\\Lead II and Lead I at 500 Hz};
+		\node[arm, right=of input] (prep) {ARM: buffer 10 seconds\\filter, decimate, and quantize};
+		\node[fpga, right=of prep] (infer) {FPGA: two-lead CNN\\and Lead II QRS detector};
+		\node[fpga, below=of infer] (pack) {FPGA result packet\\13 logits, BPM, validity};
+		\node[arm, below=of prep] (reply) {ARM: receive result\\and frame UART response};
+		\node[host, below=of input] (output) {Host PC: display decision,\\condition scores, and BPM};
+		\draw[->, thick] (input) -- node[above]{UART} (prep);
+		\draw[->, thick] (prep) -- node[above]{DMA} (infer);
+		\draw[->, thick] (infer) -- (pack);
+		\draw[->, thick] (pack) -- node[above]{DMA} (reply);
+		\draw[->, thick] (reply) -- node[above]{UART} (output);
+	\end{tikzpicture}
+	\caption{Data path from ECG replay on the host PC through the ZedBoard ARM
+		processor and FPGA, then back to the user. DMA carries the AXI4-Stream
+		input and output between the ARM side and the programmable logic.}
+	\label{fig:board-data-flow}
+\end{figure*}
+
+We send the recorded ECG to the board over UART. The ARM application buffers and prepares each window, then uses DMA to pass it to the programmable logic and read the result. The first report requires ten seconds of input. The nominal hop for subsequent windows is one second. The SD boot image packages the logic configuration and ARM application.
 
 The CNN accelerator uses eight multiply-accumulate lanes and banked memories. Its controller schedules convolution, pooling, and dense operations across the shared datapath. Intermediate activations stay in on-chip memory. The result packet associates the thirteen logits and the heart-rate estimate with their input window.
 
@@ -49,7 +190,42 @@ The QRS detector derives an energy envelope from Lead II and applies an adaptive
 \end{equation}
 The output validity flag indicates whether the detector has a usable beat interval.
 
-The initial detector started with a threshold of zero. Background energy in real recordings could hold the detector in one candidate state and prevent interval measurements. The revised RTL establishes a noise estimate while the integration window fills. It uses the registered energy envelope for adaptation, separating that logic from the same-cycle energy computation.
+\subsection{Input contract and fixed-point boundaries}
+We use a fixed sample rate inside the model so a kernel covers the same duration for every recording. For example, the first kernel spans nine samples at 250 Hz. Feeding it a waveform sampled at 500 Hz without resampling would halve that time span and change the shapes seen during inference. The front end therefore takes responsibility for sample-rate conversion. The stored FIR coefficients and decimation ratio define how to transform the 500 Hz recording to the model rate. The filter precedes decimation so that energy above the new Nyquist frequency does not fold back into the signal band.
+
+The window mean and saved channel scales serve different purposes. Subtracting the mean removes the constant component for that window. Dividing by the saved scale puts each channel in the input range learned during training. We keep Lead II first throughout replay and model input because the first layer mixes the two channels with different coefficients. Swapping the columns would therefore change the classifier input and send the wrong channel to the QRS detector. A physical recording would also need to preserve the electrode polarity and amplitude units used for the training data.
+
+The hardware image is 49,152 bytes, viewed by the loader as 12,288 words. The application embeds the image and loads the configuration memory at boot. The stored model identifier and CRC give the host and firmware checks on which set of weights reached the logic. These checks complement numerical regression. A correct CRC shows that the transferred image is intact, while matching logits shows that the accelerator interpreted the image and the sample data correctly.
+
+Within the CNN, convolution multiplies signed activation values by signed weight values and sums the products with a wider accumulator. A per-output-channel integer multiplier and shift map each wide result back to the next stage's units. Hidden activations apply a zero floor and saturate at the upper limit of the signed 16-bit range. The output heads preserve signed logits. Keeping the binary comparison in the logit domain lets the accelerator make the decision with an integer threshold. The host applies the sigmoid when displaying a score, so displaying condition scores does not require an exponential unit in the FPGA.
+
+\subsection{How a window moves through the board}
+The ARM application receives raw waveform packets in blocks of 25 sample pairs. At 500 Hz that corresponds to 50 ms of signal per packet. The firmware accumulates the blocks in a rolling window. After the first ten seconds it submits a new CNN job as each additional second of input arrives. Successive windows share nine seconds of data. The window identifier makes it possible to trace a decision back to the samples that produced it.
+
+We used two different interfaces between the processor and the accelerator. AXI-Lite handles the configuration and status registers, including the model load and the command that opens a frame. AXI streaming carries the prepared ECG samples and result through DMA. Each input beat packs the Lead II and Lead I samples at the same time index. The separation allows the same accelerator to receive data from another streaming source if that source follows the sample, frame, and configuration contracts.
+
+The QRS detector sees Lead II at the input of the logic. Successive CNN windows contain repeated samples, so the QRS path tracks sample sequence and skips the overlapping portion. Processing repeated samples as new beats would distort the time between detections. A discontinuity requires the detector to rebuild its state. If it has no usable estimate for the result, the operator sees an unavailable BPM rather than a zero that could be mistaken for a measurement.
+
+The accelerator cycle count and the host-visible delay measure different intervals. At 50 MHz, the CNN calculation takes about 56.65 ms after the prepared window is available. The first result still depends on filling a ten-second window, and each subsequent result also includes processor work and transfers. The ratio of logic computation time to the one-second hop is about 5.7 percent. This gives a scheduling margin for the prototype, while sustained operation still depends on the processor and communication paths keeping up.
+
+\subsection{Boot and replay procedure}
+The boot image contains the first-stage bootloader, the programmable logic bitstream, and the standalone ARM application. The first-stage software initializes the system, loads the bitstream, and starts the application. The application configures DMA and loads the frozen parameters before accepting inference work. Separating boot, model load, and sample transfer helped isolate failures during board bring-up.
+
+On the host, a status exchange checks that the board is responding before the replay starts. The reference waveforms are stored as arrays of 5,000 sample pairs in Lead II and Lead I order. The manifest records which file was sent, the expected decision, and the reference BPM values. A replay result includes the model identifier, classifier validity, condition scores, and heart-rate validity. This lets us distinguish a transport failure, such as no result, from a valid result whose detector could not estimate a rate.
+
+\subsection{Synthesis failures and timing improvements}
+An early synthesis run expanded a large activation memory into registers. The multidimensional description did not infer the expected block RAM structure. We reorganized the design into explicitly generated banks with defined widths and registered addressing. The banks make parallel activation access possible, and block RAM keeps the storage burden out of the general-purpose registers.
+
+After fixing the memory layout, our first out-of-context run estimated a worst setup slack of $-13.324$ ns at the 100 MHz target. The division by 79 in the pooling stage was the longest path. A sequential restoring divider replaced the combinational division. It computes the same rounded result for nonnegative activation sums using $(s+39)/79$ with integer division, where $s$ is the channel sum. Spreading the operation over clock cycles allowed a shorter path in each cycle at the cost of additional pooling cycles. Exact arithmetic mattered because the pooling outputs feed both heads.
+
+The first full route at 100 MHz still missed setup timing by 7.285 ns. Its longest path crossed kernel-index decoding, activation selection, and the multiply-accumulate logic. We split operand selection, multiplication, and accumulation into separate stages. Explicit channel and tap counters replaced division of the flattened kernel index. Precomputed row-base offsets replaced a runtime multiply on the activation address path. Packed weight addresses advance when the read crosses a four-byte boundary, allowing operand preparation and address generation to overlap.
+
+Requantization also needed separate stages. The RTL splits the wide multiplication into partial products, then carries the information required for ties-to-even rounding through a staged shift. Guard and sticky bits distinguish an exact half-way remainder from a value above or below the rounding boundary. The design caches each lane's bias, multiplier, and shift across time positions so that it can reuse them through a single synchronous parameter-memory port. These changes target memory access, throughput, and timing closure while preserving the integer results. The evidence supports the final cycle count and the successive timing improvements. A verified baseline cycle count for claiming an overall speedup factor is unavailable.
+
+\subsection{Integrating the QRS path}
+The optimized CNN-only board design routed at 100 MHz. After adding the QRS estimator, the combined design failed at that clock, with setup slack of $-8.083$ ns in the QRS feedback path. The project selected 50 MHz for the combined build. At that frequency the 2,832,351-cycle CNN calculation takes about 56.65 ms, below the one-second window hop. The sample rate is independent of this clock choice because valid sample events determine progression through the ECG.
+
+The initial real-waveform replay exposed a separate functional issue. Nonzero background energy could trap the QRS detector in an active candidate when the threshold was initialized to zero. Introducing a startup noise estimate restored detections on the selected inputs. The first route with the fix still missed timing at 50 MHz. Moving the noise adaptation to the registered envelope removed the long path from the sample derivative through the integrator and into the noise update. The revised implementation passed the routed setup and hold checks. This sequence shows why testing representative signals and reviewing critical paths both mattered.
 
 \section{Verification}
 Sensitivity is the fraction of positives detected and false positive rate is the fraction of negatives flagged. For true positives $TP$, false negatives $FN$, false positives $FP$, and true negatives $TN$, these metrics are
@@ -59,13 +235,17 @@ Sensitivity is the fraction of positives detected and false positive rate is the
 \end{equation}
 Accuracy aggregates correct decisions across both classes and depends on their relative frequency.
 
-RTL regression compared the integer reference and hardware at intermediate tensor writes and final logits. Intermediate comparisons help localize problems in packing, indexing, and rounding. A synthetic waveform with a known beat interval exercised QRS event detection and rate calculation under controlled conditions.
+We picked ten PTB-XL recordings from fold 10 to check both outputs during replay. Five carry target rhythm labels and yield positive decisions. Five carry the NORM label, have no target rhythm label, and yield negative decisions. The selected recordings also yield valid simulated heart rates. WFDB XQRS on raw Lead II supplies an algorithmic rate reference. The curated cases exercise both output paths, and full-fold testing supplies the classifier metrics.
 
-Ten real PTB-XL recordings from fold 10 were selected for functional replay. Five carry target rhythm labels and yield positive decisions. Five carry the NORM label, have no target rhythm label, and yield negative decisions. The selected recordings also yield valid simulated heart rates. WFDB XQRS on raw Lead II supplies an algorithmic rate reference. The curated cases exercise both output paths, and full-fold testing supplies the classifier metrics.
+\subsection{Reference hierarchy}
+The frozen model image and the bit-accurate Python implementation define the expected numerical results for the CNN. We compared the quantization-aware forward pass, the packed integer model, and Vivado XSim RTL on identical inputs. Across three golden windows, all 39 final integer logits matched. A decision-only check could miss a numerical difference that leaves the binary score on the same side of the threshold. Exact logit comparisons expose those errors.
 
-Vivado was used to synthesize and route the combined design and check setup and hold timing. The implementation reports record resource use and vectorless power. Physical replay separately exercises SD boot, UART framing, ARM processing, and DMA.
+The integrated Verilator regression extends this check to 57,781 intermediate tensor writes per fixture as well as the 13 output logits. Intermediate comparisons identify where an error first appears and can distinguish a memory indexing problem from a rounding or saturation problem. We reran the golden checks after datapath and address-generation changes to ensure that timing work preserved inference behavior.
 
-\input{design_and_verification}
+\subsection{Control and hardware replay checks}
+Data arithmetic is only one part of the interface. We also tested AXI-Lite channel skew, model loader ordering and CRC, input gaps and stalls, malformed frames, and resets during input and computation. Queue checks exercise backpressure, wraparound, and result ordering. These cases establish whether the hardware can retain the correct window identity and result when the producer and consumer run at different rates. A model replacement check exercises loading a compatible image after the system is already running.
+
+Physical replay with the earlier image proceeded in two steps. Prequantized fixtures tested the CNN datapath and UART response without relying on raw-waveform conversion. Raw replay then included the ARM preprocessing and DMA path. The reported hardware run matched all expected CNN logits in both steps. These observations apply to the prior board image. For the revised image the QRS comparison in this report is from RTL simulation, and the updated boot package passed build and timing checks. Replaying the same ten references on that image would extend verification to the full physical path.
 
 \section{Results}
 \begin{table}[h]
@@ -122,25 +302,42 @@ There were zero failing setup and hold endpoints. CNN inference takes 2,832,351 
 \end{table}
 All ten cases produced valid simulated rates. The largest difference was about 4.4 BPM. Earlier board replay confirmed exact CNN logits on the prior image. Physical replay of the revised QRS image remains pending in the project record.
 
+\subsection{What each golden fixture checks}
+The three golden windows cover a reference waveform, an all-zero input, and an impulse input. The reference waveform exercises the numerical path across several active layers. The zero fixture gives a predictable input while still exercising layer biases and the fixed-point output path. The impulse fixture provides a localized input change that makes padding, weight order, and address mistakes easier to trace. These inputs are short engineering cases. The PTB-XL results separately measure screening behavior across many actual recordings.
+
+When an intermediate comparison fails, we can work from the first failing write instead of trying to explain a difference in the final decision. A mismatch near the input can point to lead order, input scaling, or packing. A later mismatch can point to address generation, accumulation, or requantization. This mattered during timing work because the same optimization could change when a value is available without changing what that value should be. Matching intermediate writes and logits gave us a consistent check across those revisions.
+
+The physical regression used prequantized fixtures first. That path sends the inputs in the format consumed by the accelerator and compares the returned integer logits. Raw replay then adds conversion from the original waveform samples. If the first path agrees and the second differs, we can investigate window formation, filtering, and quantization before revisiting the convolution datapath. Protocol tests also check malformed inputs and backpressure, so numerical agreement does not depend exclusively on ideally timed transfers.
+
+\subsection{How to interpret the reported numbers}
+The validation threshold produced 80.08 percent sensitivity but also flagged 15.39 percent of the negative validation records. On the previously examined test fold the false positive rate rose to 16.59 percent and sensitivity fell to 76.19 percent. The test confusion matrix gives 120 missed positives and 281 false alerts. These counts show why an accuracy of 81.76 percent alone is insufficient for judging a screening system. The threshold has to be assessed against both errors.
+
+The QRS comparison answers a narrower question. Each reported BPM is the estimate returned for a selected recording. XQRS supplies a second software estimate from that waveform rather than an annotated reference beat sequence. Agreement within about 4.4 BPM across the ten cases confirms reasonable agreement for those inputs. It does not establish how often the detector misses or adds beats across PTB-XL. A qualified evaluation would require beat annotations and sampling rules set before inspecting the results.
+
+The implementation reports give a separate engineering result. The design occupies about 19.4 percent of the available slice LUTs, 11.9 percent of the slice registers, 38.6 percent of the BRAM tiles, and 8.2 percent of the DSP blocks on the Zynq-7020. BRAM is the most occupied resource of these four, which matters if the model is widened or additional buffering is added. The current power figure comes from a vectorless estimate rather than a measurement with the board replaying ECGs. Future changes in clock frequency or lane count would need fresh timing and resource checks and a measured comparison under the same workload.
+
+\subsection{Resource and latency tradeoffs}
+We reused the same multiply-accumulate lanes across the CNN layers. This keeps the number of arithmetic units fixed as the feature maps change shape. Each layer instead changes the controller's channel and tap bounds and its memory offsets. A fully unrolled design could perform more products concurrently, but it would also need to deliver more operands per clock. Adding arithmetic lanes alone would do little if the activation and weight memories could not supply those operands. The banked layout was therefore part of the compute design.
+
+The clock and cycle count must also be considered together. In the combined design, reducing the clock from the original 100 MHz target to 50 MHz made each cycle twice as long. It gave the QRS feedback logic more time and kept the CNN within the intended scheduling interval. Pipelining long arithmetic paths, by contrast, can increase the number of cycles while reducing the minimum clock period. We used exact-output regression after those changes because accepting a different rounding result to gain timing would change the deployed model. A future throughput comparison should report both cycle count and clock frequency for the same input workload.
+
+The 50 MHz result includes the processor interface, DMA connectivity, QRS detector, and CNN. A core-only synthesis result cannot substitute for it. Routing changes the delays between placed resources, and surrounding logic can affect placement and congestion. The routed margins are positive but small enough that a modification to the design would call for another implementation run. The build gate checks setup, hold, and design rules before producing the board image.
+
+\subsection{Remaining experiments}
+The next board check can start from the same ten stored ECGs and compare the returned model identifier, decision, and BPM validity with their manifest entries. The exact logits can be captured for comparison with the integer reference. A failed status exchange, a CNN mismatch, and an unavailable BPM point to different parts of the design. Capturing those outcomes separately would make subsequent changes easier to evaluate.
+
+The ten-second test files exercise a single completed window. Testing several minutes of ordered data would extend the experiment to many overlapping windows. This would show whether the processing paths keep up over time and whether the QRS detector carries the correct state from one window to the next. A deliberate stop and restart would check whether the detector recovers after a discontinuity. Recording the timing of sample delivery and of each result would let us separate initial window accumulation from recurring processing delay.
+
+For model evaluation, the main open question is performance on records that played no part in selecting either leads or thresholds. The present comparison can inform that experiment, but our earlier examination of fold 10 makes a fresh cohort preferable. The evaluation should report per-label support alongside binary sensitivity, false positive rate, and confusion counts. Rare conditions may need a much larger sample than the combined binary target to support a useful estimate. A separate acquisition study would also be needed to learn how the trained model handles the amplitude, noise, and placement characteristics of the intended front end.
+
 \section{Discussion and Conclusion}
 The routed design shows that the quantized classifier and QRS detector fit the ZedBoard and meet timing at 50 MHz. The measured inference cycle count leaves headroom within a one-second hop. A full latency measurement would also include the time to collect samples, prepare the window, and transfer inputs and results.
 
-Arithmetic agreement demonstrates implementation parity with the frozen software model. It preserves the screening behavior observed on the held-out fold. Threshold changes alter the tradeoff between missed positives and false alerts. A revised threshold should be selected on validation data and its performance measured on independent test data.
+Arithmetic agreement demonstrates implementation parity with the frozen software model. It preserves the screening behavior observed on the evaluation fold. Threshold changes alter the tradeoff between missed positives and false alerts. A revised threshold should be selected on validation data and its performance measured on independent test data.
 
-The real recordings exposed a QRS startup issue that the periodic synthetic waveform did not exercise. The selected recordings demonstrate the corrected behavior on known inputs. A broader detector evaluation would use annotated beat locations and report missed detections, extra detections, rate error, and time to the first valid estimate. Physical replay can compare the model identifier, logits, decision, BPM validity, and BPM against the reference outputs. Longer runs can exercise overlapping windows and recording interruptions.
+The replay experiments showed where the original QRS startup logic failed. The selected recordings demonstrate the corrected behavior on known inputs. A broader detector evaluation would use annotated beat locations and report missed detections, extra detections, rate error, and time to the first valid estimate. Physical replay can compare the model identifier, logits, decision, BPM validity, and BPM against the reference outputs. Longer runs can exercise overlapping windows and recording interruptions.
 
 The project delivers a fixed-point two-lead classifier and a parallel heart-rate detector in a routed ZedBoard design. The screening targets and verification of the updated QRS path on the physical board remain open.
 
-\begin{thebibliography}{9}
-	\bibitem{ptbxl}
-	P. Wagner \emph{et al.}, PTB-XL, a large publicly available electrocardiography dataset, \emph{Scientific Data}, vol. 7, art. 154, 2020, doi: 10.1038/s41597-020-0495-6.
-	\bibitem{benchmark}
-	N. Strodthoff, P. Wagner, T. Schaeffter, and W. Samek, Deep Learning for ECG Analysis: Benchmarks and Insights from PTB-XL, \emph{IEEE J. Biomed. Health Inform.}, 2021, doi: 10.1109/JBHI.2020.3022989.
-	\bibitem{hannun}
-	A. Y. Hannun \emph{et al.}, Cardiologist-level arrhythmia detection and classification in ambulatory electrocardiograms using a deep neural network, \emph{Nature Medicine}, 2019, doi: 10.1038/s41591-018-0268-3.
-	\bibitem{saglietto}
-	A. Saglietto \emph{et al.}, Convolutional neural network (CNN)-enabled electrocardiogram (ECG) analysis: a comparison between standard twelve-lead and single-lead setups, \emph{Front. Cardiovasc. Med.}, vol. 11, 2024, doi: 10.3389/fcvm.2024.1327179.
-	\bibitem{kligfield}
-	P. Kligfield \emph{et al.}, Recommendations for the standardization and interpretation of the electrocardiogram: Part I, \emph{Circulation}, vol. 115, pp. 1306--1324, 2007, doi: 10.1161/CIRCULATIONAHA.106.180200.
-\end{thebibliography}
+\printbibliography
 \end{document}
